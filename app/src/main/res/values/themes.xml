@@ -1,0 +1,1 @@
+<resources><style name="Theme.Jibino" parent="android:Theme.Material.Light.NoActionBar"><item name="android:windowBackground">#defcf2</item><item name="android:statusBarColor">#079c74</item><item name="android:navigationBarColor">#ffffff</item></style></resources>
