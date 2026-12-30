@@ -7,7 +7,7 @@ import android.os.*
 import android.provider.Telephony
 import android.webkit.*
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.app.*
@@ -16,7 +16,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private lateinit var web: WebView
     override fun onCreate(s: Bundle?) {
         super.onCreate(s)

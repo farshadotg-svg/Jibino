@@ -4,4 +4,4 @@ defaultConfig{applicationId="ir.farshad.jibino";minSdk=26;targetSdk=35;versionCo
 buildTypes{release{isMinifyEnabled=false}}
 compileOptions{sourceCompatibility=JavaVersion.VERSION_17;targetCompatibility=JavaVersion.VERSION_17}}
 kotlin{compilerOptions{jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)}}
-dependencies{implementation("androidx.core:core-ktx:1.15.0");implementation("androidx.activity:activity-ktx:1.9.3");implementation("androidx.biometric:biometric:1.1.0")}
+dependencies{implementation("androidx.core:core-ktx:1.15.0");implementation("androidx.activity:activity-ktx:1.9.3");implementation("androidx.fragment:fragment-ktx:1.8.5");implementation("androidx.biometric:biometric:1.1.0")}
