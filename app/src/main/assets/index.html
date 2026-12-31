@@ -175,6 +175,10 @@ padding:12px 16px;font-size:13px;font-weight:800;box-shadow:var(--shadow);transi
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.55);display:none;place-items:end center}
 .modal.on{display:grid}
+#confirmModal{z-index:200}
+.catline .mini{width:38px;height:38px;border-radius:12px;border:1.5px solid #9fd8c3;background:#eaf6f0;color:#045c44;cursor:pointer;display:grid;place-items:center;flex:none;font-family:inherit;padding:0}
+.catline .mini.del{color:#c0392b;border-color:#f0c4bb;background:#fdf0ec}
+.catline .mini svg{width:18px;height:18px}
 .sheet{background:var(--card);width:100%;max-width:480px;border-radius:24px 24px 0 0;padding:20px 18px 26px;
 border-top:2px solid var(--gold);animation:up .25s}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
@@ -1499,6 +1503,33 @@ body.m1 .tabbar,body.m3 .tabbar{background:#fff}
 body .tabbar .in{max-width:488px;margin-inline:auto}
 body .wrap{padding-bottom:136px!important}
 </style>
+
+<style>
+body .cards-top{flex-wrap:nowrap!important;align-items:center}
+body .cards-top .ct-tx{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;flex-wrap:nowrap!important;flex:1;min-width:0}
+body .cards-top .ct-tx b{white-space:nowrap}
+body .cards-top .ct-tx span{display:inline-flex!important;white-space:nowrap}
+.back-actions{position:absolute;bottom:14px;inset-inline-end:16px;display:flex;gap:8px;z-index:3}
+.back-min .copyicon,.back-min .editcard{width:38px!important;height:38px!important;min-width:38px!important;border-radius:50%!important;padding:0!important;display:grid!important;place-items:center;background:rgba(255,255,255,.28)!important;border:1px solid rgba(255,255,255,.45)!important;color:inherit;cursor:pointer;backdrop-filter:blur(2px)}
+.back-min .copyicon .fic,.back-min .editcard .fic{width:18px;height:18px}
+.bcard.back.d-blu .copyicon,.bcard.back.d-blu .editcard{background:rgba(91,44,37,.16)!important;border-color:rgba(91,44,37,.25)!important}
+.bcard.back.d-melli .copyicon,.bcard.back.d-melli .editcard,.bcard.back.d-qbank .copyicon,.bcard.back.d-qbank .editcard{background:rgba(0,0,0,.14)!important;border-color:rgba(0,0,0,.2)!important}
+.back-min .holderrow{padding-inline-end:104px!important}
+.infotile,.detail-hero .mini,.hero .mini{text-align:center!important}
+.infotile .t,.infotile .v,.detail-hero .mini .t,.detail-hero .mini .v,.hero .mini .t,.hero .mini .v{text-align:center!important}
+.infotile .v.ltr{text-align:center!important}
+.detail-hero .mini .v.red,.hero .mini .v.red{color:#ffd9c9!important}
+</style>
+
+<style>
+body .cards-top{gap:6px!important}
+body .cards-top .ct-ic{width:38px!important;height:38px!important}
+body .cards-top .ct-tx b{font-size:15px!important}
+body .cards-top .ct-tx span{font-size:10.5px!important;padding:2px 8px!important}
+body .cards-top .addcard-btn{padding:8px 10px!important;font-size:12.5px!important}
+.bcard,.flip,.bankcards .slide{box-shadow:none!important;filter:none!important}
+.bcard .sheen{display:none!important}
+</style>
 </head>
 <body class="m1">
 <div class="wrap">
@@ -1527,6 +1558,17 @@ body .wrap{padding-bottom:136px!important}
   </header>
 
   <section class="tab on" id="tab-home">
+    <div class="card" id="startGuide" style="display:none">
+      <b style="font-size:17px">فرشاد، کار با جیبینو این‌جوریه</b>
+      <div style="font-size:14px;line-height:2.1;color:#2e6350;margin-top:8px">
+        <b>۱. کارتت رو اضافه کن</b> و موجودی الانش رو بنویس.<br>
+        <b>۲. اجازه پیامک رو بده</b> تا برنامه پیامک بانک رو ببینه.<br>
+        <b>۳. هر پیامک بانکی اومد</b> خودش ثبت می‌کنه و ازت می‌پرسه: «مال چیه؟» تو فقط دسته‌ش رو انتخاب کن.
+      </div>
+      <button class="danger" style="background:#045c44;color:#fff;border-color:#045c44;font-size:15px;padding:14px" onclick="openCardForm()">۱. افزودن کارت من</button>
+      <button class="danger" style="background:#fff;color:#045c44;border-color:#045c44;font-size:15px;padding:14px;margin-top:8px" onclick="askSmsPermission()">۲. اجازه پیامک رو بده</button>
+      <button class="danger" style="background:#dcf7ec;color:#064d3b;border-color:#bfe6d4;font-size:14px;padding:12px;margin-top:8px" onclick="dismissGuide()">فهمیدم، ببندش</button>
+    </div>
     <div class="cards-top">
       <div class="ct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19"/></svg></div>
       <div class="ct-tx"><b>کارت‌های من</b><span id="cardsCount">کارت فعال</span></div>
@@ -1538,7 +1580,7 @@ body .wrap{padding-bottom:136px!important}
 
     <div class="quick" role="group" aria-label="دسترسی سریع">
       <button onclick="openCash()"><span><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="2"/><circle cx="12" cy="12.5" r="2.8"/><path d="M6.5 10.5h.01M17.5 14.5h.01"/></svg></span>خرج نقدی</button>
-      <button onclick="simulateSms()"><span><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></span>پیامک نمونه</button>
+      <button onclick="goTab('settings')"><span><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></span>تنظیمات</button>
       <button onclick="goTab('report')"><span><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></span>گزارش</button>
       <button onclick="goTab('settings');setTimeout(()=>document.getElementById('bankList').scrollIntoView({behavior:'smooth'}),80)"><span><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10.5h18M7 15.5h4"/></svg></span>کارت‌ها</button>
     </div>
@@ -1559,103 +1601,52 @@ body .wrap{padding-bottom:136px!important}
   <section class="tab" id="tab-report">
     <h2 class="sec" style="margin-top:4px;font-size:19px">گزارش ماهانه</h2>
     <div class="monthsel">
-      <button class="mbtn" onclick="chgMonth(1)">‹</button>
+      <button class="mbtn" onclick="chgMonth(1)" aria-label="ماه بعد">‹</button>
       <b id="monthLbl">دی ۱۴۰۵</b>
-      <button class="mbtn" onclick="chgMonth(-1)">›</button>
+      <button class="mbtn" onclick="chgMonth(-1)" aria-label="ماه قبل">›</button>
+    </div>
+    <div class="card assistant">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4L12 3Z"/></svg></div>
+      <p id="assistantText" style="font-size:15px;line-height:2.1"></p>
     </div>
     <div class="card">
       <div class="rep3">
-        <div><div class="t">درآمد</div><div class="v green" id="rIn">—</div></div>
-        <div><div class="t">خرج</div><div class="v red" id="rOut">—</div></div>
-        <div><div class="t">مانده</div><div class="v" id="rLeft">—</div></div>
+        <div><div class="t">پول اومده</div><div class="v green" id="rIn">—</div></div>
+        <div><div class="t">خرج شده</div><div class="v red" id="rOut">—</div></div>
+        <div><div class="t">مونده</div><div class="v" id="rLeft">—</div></div>
       </div>
-      <div class="save-rate" id="saveRate"></div>
     </div>
-    <h2 class="sec">دستیار جیبینو</h2>
-    <div class="card assistant">
-      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4L12 3Z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg></div>
-      <p id="assistantText"></p>
-    </div>
-
-    <h2 class="sec">پولت این ماه کجا رفت؟</h2>
-    <div class="card" id="donutBox"></div>
-    <h2 class="sec">بودجه ماهانه <span class="more" onclick="toast('بودجه هر دسته رو خودت تعیین می‌کنی')">ویرایش</span></h2>
-    <div class="card" id="budgetBox"></div>
-
-    <h2 class="sec">هدف پس‌انداز</h2>
-    <div class="card"><div style="display:flex;justify-content:space-between;font-weight:900;font-size:14px">
-      <span><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v10M15 9.2c-.7-1-4.8-1.2-5.5.7-.6 1.7 1.2 2.3 2.7 2.7 1.6.4 3.2 1 2.6 2.7-.7 2-4.9 1.8-5.8.6"/></svg> خرید طلای بعدی</span><span>42,000,000 از 100,000,000 تومان</span></div>
-      <div class="goalbar"><i style="width:42%"></i></div>
-      <div style="font-size:12px;font-weight:800;color:#2e6350">۴۲٪ راه رفتی فرشاد؛ با پس‌انداز ماهی ۸ میلیون، حدود ۷ ماه دیگه به هدفت می‌رسی</div></div>
-    <h2 class="sec">قسط و چک‌های پیش رو</h2>
-    <div class="card" id="instBox"></div>
-
-    <h2 class="sec">بدهی و طلب <span class="more" onclick="toast('بدهی یا طلب جدید رو اینجا ثبت می‌کنی')">＋ جدید</span></h2>
-    <div class="card">
-      <div class="debtrow"><div class="ic" style="color:#0a9d5c"><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v14m0 0 6-6m-6 6-6-6"/></svg></div><div><div class="nm">طلب از مشتری آب‌پاشی</div><div class="ds">سررسید ۱۵ دی • یادآوری فعاله</div></div>
-        <div class="amt green">6,500,000<small>تومان طلب</small></div></div>
-      <div class="debtrow"><div class="ic" style="color:#d64541"><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V6m0 0 6 6m-6-6-6 6"/></svg></div><div><div class="nm">بدهی به تعمیرگاه</div><div class="ds">سررسید ۲۰ دی</div></div>
-        <div class="amt red">2,300,000<small>تومان بدهی</small></div></div>
-    </div>
-    <h2 class="sec">دارایی</h2>
-    <div class="card goldcard">
-      <div class="top"><div><div class="nm">طلای آب‌شده</div><div class="gr">28.75 گرم • ۱۸ عیار</div></div><div><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v10M15 9.2c-.7-1-4.8-1.2-5.5.7-.6 1.7 1.2 2.3 2.7 2.7 1.6.4 3.2 1 2.6 2.7-.7 2-4.9 1.8-5.8.6"/></svg></div></div>
-      <div class="val" id="goldVal">—</div>
-      <div class="per" id="goldPer">—</div>
-    </div>
-
-    <h2 class="sec">خرج هر دسته</h2>
+    <h2 class="sec">پولت کجا رفت؟</h2>
     <div class="card" id="repBox"></div>
-    <h2 class="sec">ماه‌ها</h2>
-    <div class="card" id="monthsBox"></div>
   </section>
 
   <section class="tab" id="tab-settings">
     <h2 class="sec" style="margin-top:4px;font-size:19px">تنظیمات</h2>
+
+    <h2 class="sec">پیامک بانک و اجازه‌ها</h2>
     <div class="card">
       <div class="setrow"><div class="ic"><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></div>
-        <div><div class="nm">ثبت خودکار از پیامک بانک</div>
-        <div class="ds">اجازه پیامک داده شده؛ واریز و برداشت خودش ثبت می‌شه.<br>متن پیامک‌ها فقط روی گوشی خودت می‌مونه.</div></div>
-        <div class="switch on" onclick="this.classList.toggle('on')"><i></i></div></div>
-      <div class="setrow"><div class="ic"><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 3h-15L6 16Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg></div>
-        <div><div class="nm">یادآوری قسط‌ها</div><div class="ds">شب قبل از سررسید خبرت می‌کنم</div></div>
-        <div class="switch on" onclick="this.classList.toggle('on')"><i></i></div></div>
-      <div class="setrow"><div class="ic"><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11a5 5 0 0 1 10 0v4M5 9a7.5 7.5 0 0 1 14 0v5M9.5 12a2.7 2.7 0 0 1 5 1.5V18M12 12v6"/></svg></div>
-        <div><div class="nm">قفل اثر انگشت</div><div class="ds">برای باز کردن برنامه</div></div>
-        <div class="switch" onclick="this.classList.toggle('on');toast('قفل اثر انگشت تنظیم شد')"><i></i></div></div>
-      <div class="setrow"><div class="ic"><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15.5A8.5 8.5 0 1 1 8.5 4a7 7 0 0 0 11.5 11.5Z"/></svg></div>
-        <div><div class="nm">تم برنامه</div><div class="ds">از دکمه‌های بالای صفحه مدل رو عوض کن</div></div>
-        <div class="switch on" id="darkSwitch" onclick="toast('تم پاستیلی مدل ۱ فعاله فرشاد')"><i></i></div></div>
+        <div><div class="nm">اجازه پیامک و اعلان</div><div class="ds" id="permDs">برای ثبت خودکار واریز و برداشت لازمه</div></div>
+        <button class="addcard-btn" onclick="askSmsPermission()">اجازه بده</button></div>
+      <div style="font-size:13px;line-height:2;color:#2e6350;padding:10px 2px 2px">
+        پیامک واریز و برداشت بانک خودش ثبت می‌شه و برنامه ازت می‌پرسه برای چی بود.
+        رمز یک‌بارمصرف و پیامک تبلیغاتی ثبت نمی‌شه. متن پیامک فقط روی گوشی خودت می‌مونه.
+      </div>
     </div>
-    <h2 class="sec">دقت پیامک؛ اشتباه نزدیک صفر</h2>
-    <div class="card"><ul class="smartlist">
-      <li><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5L19.5 6.5"/></svg> فقط پیامک شماره‌های رسمی بانک‌ها قبول می‌شه؛ تبلیغاتی و جعلی رد می‌شه</li>
-      <li><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5L19.5 6.5"/></svg> موجودی پیامک با حساب برنامه چک می‌شه؛ نخونه، هشدار «یه تراکنش جا افتاده» می‌ده</li>
-      <li><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5L19.5 6.5"/></svg> پیامک تکراری دوباره ثبت نمی‌شه</li>
-      <li><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5L19.5 6.5"/></svg> انتقال بین کارت‌های خودت خرج حساب نمی‌شه، فقط جابه‌جاییه</li>
-      <li><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5L19.5 6.5"/></svg> کارمزد، رمز یک‌بارمصرف و موجودی‌گیری تراکنش حساب نمی‌شن</li>
-      <li><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 3h-15L6 16Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg> پیامک که بیاد، بالای گوشی اعلان میاد: مبلغ، بانک و حدس جیبینو با سه دکمه «همینه»، «نه، مال چیه؟» و «رد کن»</li>
-      <li><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.8L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.2L12 3Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></svg> از اسم فروشگاه، مبلغ، ساعت و انتخاب‌های قبلیت حدس می‌زنه و درصد اطمینانش رو نشون می‌ده</li>
-      <li><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5L19.5 6.5"/></svg> حدس خیلی مطمئن رو خودش ثبت می‌کنه و دکمه «برگردون» می‌ذاره؛ هرجا مطمئن نباشه از خودت می‌پرسه</li>
-      <li><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.8L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.2L12 3Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></svg> هر فروشگاهی رو یک بار دسته‌بندی کنی، دفعه بعد خودش می‌شناسدش و یادش می‌مونه</li>
-      <li><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5L19.5 6.5"/></svg> تراکنش ناموفق و برگشت وجه خرج حساب نمی‌شه</li>
-      <li><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5L19.5 6.5"/></svg> ریال و تومان و ارقام فارسی رو خودش تشخیص می‌ده و تبدیل می‌کنه</li>
-      <li><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5L19.5 6.5"/></svg> انتقال بین کارت‌های خودت با تطبیق دو پیامک برداشت و واریز شناخته می‌شه</li>
-    </ul></div>
+
+    <h2 class="sec">قفل برنامه</h2>
     <div class="card">
-      <div class="setrow" style="border:0"><div class="ic"><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3h4M11 3v6l-5 9a2 2 0 0 0 1.8 3h8.4A2 2 0 0 0 18 18l-5-9V3"/><path d="M8 15h8"/></svg></div>
-        <div><div class="nm">تست سخت‌گیرانه پیامک</div><div class="ds">تکراری، انتقال داخلی، کارمزد، رمز، برگشت وجه، ریال/تومان، ارقام فارسی، ناموفق و جعلی رو امتحان می‌کنه</div></div>
-        <button class="addcard-btn" onclick="showSmsTests()">اجرای تست</button></div>
-      <div id="smsTestBox"></div>
+      <div class="setrow"><div class="ic"><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 11a5 5 0 0 1 10 0v4M5 9a7.5 7.5 0 0 1 14 0v5M9.5 12a2.7 2.7 0 0 1 5 1.5V18M12 12v6"/></svg></div>
+        <div><div class="nm">قفل اثر انگشت</div><div class="ds" id="fingerDs">روشنش کن تا با اثر انگشت باز بشه</div></div>
+        <div class="switch" id="fingerSwitch" onclick="toggleFinger()"><i></i></div></div>
+      <div class="setrow"><div class="ic"><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="5" cy="5" r="1.6"/><circle cx="12" cy="5" r="1.6"/><circle cx="19" cy="5" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/><circle cx="5" cy="19" r="1.6"/><circle cx="12" cy="19" r="1.6"/><circle cx="19" cy="19" r="1.6"/></svg></div>
+        <div><div class="nm">قفل پترن (الگو)</div><div class="ds" id="patternDs">یه الگو بکش تا برنامه قفل بشه</div></div>
+        <button class="addcard-btn" id="patternBtn" onclick="patternButton()">تنظیم پترن</button></div>
+      <div class="setrow" id="patternOffRow" style="display:none;border:0"><div class="ic"><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></div>
+        <div><div class="nm">خاموش کردن پترن</div><div class="ds">پترن فعلی رو می‌خواد</div></div>
+        <button class="addcard-btn" onclick="disablePattern()">خاموش کن</button></div>
     </div>
-    <div class="card">
-      <div class="setrow"><div class="ic"><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M9.9 6.2A9.5 9.5 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 8A16.5 16.5 0 0 0 2.5 12S6 18 12 18c1.2 0 2.3-.2 3.3-.6"/></svg></div>
-        <div><div class="nm">پنهان‌کردن موجودی</div><div class="ds">موجودی‌ها تار می‌شن؛ برای وقتی کسی کنارت هست</div></div>
-        <div class="switch" onclick="this.classList.toggle('on');document.body.classList.toggle('hidebal')"><i></i></div></div>
-      <div class="setrow" style="border:0"><div class="ic"><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5V4Z"/><path d="M8 4v5h8V4M8 20v-6h8v6"/></svg></div>
-        <div><div class="nm">پشتیبان‌گیری</div><div class="ds">یه فایل از همه اطلاعاتت می‌گیری که گم نشه</div></div>
-        <button class="addcard-btn" onclick="backup()">گرفتن پشتیبان</button></div>
-    </div>
+
     <h2 class="sec">کارت‌ها و بانک‌ها</h2>
     <div class="card">
       <div class="active-count" id="bankActiveCount"></div>
@@ -1672,13 +1663,22 @@ body .wrap{padding-bottom:136px!important}
       <div class="catpick-note">همه خرج‌ها از قبل هستن؛ هر کدوم رو خواستی با دکمه ویرایش اسم و گروهش رو عوض کن، با دکمه حذف پاکش کن یا دسته تازه بساز. تغییرها همین‌جا ذخیره می‌شن و تو همه‌جای برنامه اعمال می‌شن.</div>
       <div class="catlist" id="catChips"></div>
     </div>
+    <h2 class="sec">موجودی و پشتیبان</h2>
     <div class="card">
-      <div class="setrow" style="border:0;padding-top:2px"><div class="ic"><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3h4M11 3v6l-5 9a2 2 0 0 0 1.8 3h8.4A2 2 0 0 0 18 18l-5-9V3"/><path d="M8 15h8"/></svg></div>
-        <div><div class="nm">داده نمونه</div><div class="ds">تراکنش‌های نمونه فقط برای دیدن برنامه‌ان</div></div></div>
-      <button class="danger" onclick="toast('تو نسخه واقعی با یه لمس همه نمونه‌ها پاک می‌شن')">حذف همه نمونه‌ها</button>
+      <div class="setrow"><div class="ic"><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M9.9 6.2A9.5 9.5 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 8A16.5 16.5 0 0 0 2.5 12S6 18 12 18c1.2 0 2.3-.2 3.3-.6"/></svg></div>
+        <div><div class="nm">پنهان‌کردن موجودی</div><div class="ds">موجودی‌ها تار می‌شن؛ برای وقتی کسی کنارت هست</div></div>
+        <div class="switch" id="hideBalSwitch" onclick="toggleHideBal()"><i></i></div></div>
+      <div class="setrow" style="border:0"><div class="ic"><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5V4Z"/><path d="M8 4v5h8V4M8 20v-6h8v6"/></svg></div>
+        <div><div class="nm">پشتیبان‌گیری</div><div class="ds">یه فایل از همه اطلاعاتت می‌گیری که گم نشه</div></div>
+        <button class="addcard-btn" onclick="backup()">گرفتن پشتیبان</button></div>
     </div>
-    <div class="about-logo"><img class="jibino-logo" src="data:image/jpeg;base64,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" alt="لوگوی جیبینو"><div><b>Jibino • جیبینو</b><span>خرجت رو هوشمند مدیریت کن</span></div></div>
-    <div class="ver">Jibino • نسخه ۱.۰ • ساخته‌شده برای فرشاد</div>
+    <h2 class="sec">شروع از صفر</h2>
+    <div class="card">
+      <div class="setrow" style="border:0;padding-top:2px"><div class="ic"><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5"/></svg></div>
+        <div><div class="nm">پاک کردن همه اطلاعات</div><div class="ds">همه تراکنش‌ها و موجودی‌ها پاک می‌شن تا از اول شروع کنی</div></div></div>
+      <button class="danger" onclick="clearAllData()">پاک کردن همه و شروع از صفر</button>
+    </div>
+    <div class="ver">Jibino • نسخه ۱.۲ • ساخته‌شده برای فرشاد</div>
   </section>
 </div>
 
@@ -1699,6 +1699,17 @@ body .wrap{padding-bottom:136px!important}
     <button class="n-what" onclick="notifWhat(event)">نه، مال چیه؟</button>
     <button class="n-no" onclick="notifReject(event)">رد کن</button>
   </div>
+  </div>
+</div>
+<div id="lockScreen" style="display:none;position:fixed;inset:0;z-index:300;background:linear-gradient(160deg,#047857,#064e3b);color:#fff;text-align:center;padding:56px 24px 32px">
+  <div style="font-size:34px;font-weight:900" dir="ltr">jibino</div>
+  <div id="lockTitle" style="font-size:19px;font-weight:900;margin-top:18px">برنامه قفله</div>
+  <div id="lockMsg" style="font-size:14px;line-height:2;color:#d1fae5;margin-top:6px">پترنت رو بکش</div>
+  <div id="patternGrid" dir="ltr" style="display:grid;grid-template-columns:repeat(3,72px);gap:18px;justify-content:center;margin:34px auto 10px;touch-action:none"></div>
+  <button id="lockConfirm" onclick="submitPattern()" style="display:none;background:#fff;color:#045c44;border:0;border-radius:14px;padding:13px 34px;font-family:inherit;font-size:15px;font-weight:900;cursor:pointer">تأیید</button>
+  <div style="margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+    <button id="lockFingerBtn" onclick="tryFingerUnlock()" style="background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:14px;padding:12px 22px;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer">باز کردن با اثر انگشت</button>
+    <button id="lockCancelBtn" onclick="cancelPattern()" style="display:none;background:transparent;color:#d1fae5;border:1.5px solid rgba(255,255,255,.4);border-radius:14px;padding:12px 22px;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer">انصراف</button>
   </div>
 </div>
 <nav class="tabbar"><div class="in">
@@ -1856,7 +1867,7 @@ const FICONS={'cart':'<circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r=
 'pulse':'<path d="M12 20.5C6 16 3.5 12.8 3.5 9.3A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 8.5 3.3c0 3.5-2.5 6.7-8.5 11.2Z"/><path d="M6.8 12h2.7l1.4-2.8 2 5 1.4-2.2h2.9"/>',
 'shieldcross':'<path d="M12 3l7 2.5V11c0 5-3 8.5-7 10-4-1.5-7-5-7-10V5.5L12 3Z"/><path d="M12 8v7M8.5 11.5h7"/>',
 'steth':'<path d="M6 4v5a4 4 0 0 0 8 0V4M6 4H4.5M14 4h1.5M10 13v3a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="11" r="2"/>',
-'flask':'<path d="M10 3h4M11 3v6l-5 9a2 2 0 0 0 1.8 3h8.4A2 2 0 0 0 18 18l-5-9V3"/><path d="M8 15h8"/>',
+'flask':'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5"/>',
 'tooth':'<path d="M8 4C5.5 4 4 6 4.5 9c.4 2.5 1.2 4 1.7 6.5.4 2 .8 5.5 2.3 5.5 1.8 0 1.3-4.5 3.5-4.5s1.7 4.5 3.5 4.5c1.5 0 1.9-3.5 2.3-5.5.5-2.5 1.3-4 1.7-6.5C20 6 18.5 4 16 4c-1.7 0-2.3.8-4 .8S9.7 4 8 4Z"/>',
 'cross':'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/>',
 'glasses':'<circle cx="7" cy="15" r="3.5"/><circle cx="17" cy="15" r="3.5"/><path d="M10.5 15h3M3.5 15 5 7M20.5 15 19 7"/>',
@@ -1987,7 +1998,9 @@ function openBankPick(){
  openPick('انتخاب بانک',Object.keys(BANKS).map(b=>({value:b,label:b,dot:BANKS[b].g,dotTxt:BANKS[b].logo||'ب',sub:BANKS[b].sub||''})),
   document.getElementById('cfBank').value,v=>{setCfBank(v);cfBankChanged()});
 }
-function toggleEye(btn){document.body.classList.toggle('hidebal');const ic=fic(document.body.classList.contains('hidebal')?'eyeoff':'eye');document.querySelectorAll('.eye').forEach(b=>b.innerHTML=ic)}
+function toggleHideBal(){document.body.classList.toggle('hidebal');try{localStorage.setItem('jibinoHideBal',document.body.classList.contains('hidebal')?'1':'0')}catch(e){}paintHideBal();}
+function paintHideBal(){const sw=document.getElementById('hideBalSwitch');if(sw)sw.classList.toggle('on',document.body.classList.contains('hidebal'));const ic=fic(document.body.classList.contains('hidebal')?'eyeoff':'eye');document.querySelectorAll('.eye').forEach(b=>b.innerHTML=ic);}
+function toggleEye(btn){toggleHideBal();return;document.body.classList.toggle('hidebal');const ic=fic(document.body.classList.contains('hidebal')?'eyeoff':'eye');document.querySelectorAll('.eye').forEach(b=>b.innerHTML=ic)}
 const DEFAULT_CAT_GROUPS=[
  {name:"خوراک و خرید خانه",icon:"cart",color:"#d3f0e4",items:[
   ["خرید","bag"],["خرید خونه","cart"],["خورد و خوراک","utensils"],["تره‌بار","leaf"],["میوه","apple"],["سبزی","leaf"],
@@ -2057,43 +2070,11 @@ function findCat(name){
 }
 function escHtml(x){return String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function enc(x){return encodeURIComponent(x)}
-let txs=[
- {id:1,day:"۹ دی",month:10,income:false,amount:485000,bank:"بلوبانک",cat:null,note:"خرید از فروشگاه",pending:true},
- {id:2,day:"۹ دی",month:10,income:true,amount:12000000,bank:"بانک تجارت",cat:"درآمد",note:"تسویه کار آب‌پاشی"},
- {id:3,day:"۸ دی",month:10,income:false,amount:650000,bank:"بلوبانک",cat:"بنزین",note:"جایگاه سوخت"},
- {id:4,day:"۸ دی",month:10,income:false,amount:1240000,bank:"بلوبانک",cat:"خورد و خوراک",note:"سوپرمارکت"},
- {id:5,day:"۷ دی",month:10,income:false,amount:2100000,bank:"بانک تجارت",cat:"کار",note:"خرید آب نیروگاه"},
- {id:6,day:"۷ دی",month:10,income:true,amount:8500000,bank:"بانک تجارت",cat:"درآمد",note:"واریز مشتری"},
- {id:7,day:"۶ دی",month:10,income:false,amount:430000,bank:"بلوبانک",cat:"قبض",note:"قبض برق"},
- {id:8,day:"۵ دی",month:10,income:false,amount:980000,bank:"بلوبانک",cat:"خرید خونه",note:"میوه و سبزی"},
- {id:9,day:"۴ دی",month:10,income:false,amount:1500000,bank:"بانک تجارت",cat:"کار",note:"تعمیر پمپ تانکر"},
- {id:10,day:"۳ دی",month:10,income:false,amount:720000,bank:"بلوبانک",cat:"درمان",note:"داروخانه"},
- {id:11,day:"۲ دی",month:10,income:true,amount:15000000,bank:"بانک تجارت",cat:"درآمد",note:"تسویه ماهانه"},
- {id:12,day:"۱ دی",month:10,income:false,amount:560000,bank:"بلوبانک",cat:"خورد و خوراک",note:"نان و لبنیات"},
- {id:13,day:"۲۸ آذر",month:9,income:true,amount:11000000,bank:"بانک تجارت",cat:"درآمد",note:"تسویه کار"},
- {id:14,day:"۲۷ آذر",month:9,income:false,amount:1900000,bank:"بلوبانک",cat:"خرید خونه",note:"خرید ماهانه"},
- {id:15,day:"۲۶ آذر",month:9,income:false,amount:800000,bank:"بلوبانک",cat:"بنزین",note:"جایگاه سوخت"},
- {id:16,day:"۲۵ آذر",month:9,income:false,amount:926345,bank:"بلوبانک",cat:"قسط",note:"قسط بلوبانک"},
- {id:17,day:"۹ دی",month:10,income:true,amount:3200000,bank:"بانک مهر ایران",cat:"درآمد",note:"واریز مشتری"},
- {id:18,day:"۸ دی",month:10,income:false,amount:410000,bank:"بانک مهر ایران",cat:"خورد و خوراک",note:"سوپرمارکت"},
- {id:19,day:"۶ دی",month:10,income:false,amount:770000,bank:"بانک مهر ایران",cat:"قسط",note:"قسط وام ازدواج"},
- {id:20,day:"۹ دی",month:10,income:false,amount:290000,bank:"بانک شهر",cat:"بنزین",note:"جایگاه سوخت"},
- {id:21,day:"۷ دی",month:10,income:true,amount:1500000,bank:"بانک شهر",cat:"درآمد",note:"تسویه کار"},
- {id:22,day:"۵ دی",month:10,income:false,amount:620000,bank:"بانک شهر",cat:"خرید خونه",note:"خرید فروشگاه"},
- {id:23,day:"۸ دی",month:10,income:false,amount:260000,bank:"بانک صادرات",cat:"سایر",note:"برداشت از خودپرداز"},
- {id:24,day:"۶ دی",month:10,income:true,amount:900000,bank:"بانک صادرات",cat:"درآمد",note:"واریز به کارت"},
- {id:25,day:"۴ دی",month:10,income:false,amount:380000,bank:"بانک صادرات",cat:"قبض",note:"قبض موبایل"},
- {id:26,day:"۹ دی",month:10,income:true,amount:2100000,bank:"بانک ملی",cat:"درآمد",note:"واریز به کارت"},
- {id:27,day:"۷ دی",month:10,income:false,amount:840000,bank:"بانک ملی",cat:"خرید خونه",note:"خرید ماهانه"},
- {id:28,day:"۵ دی",month:10,income:false,amount:350000,bank:"بانک ملی",cat:"درمان",note:"داروخانه"},
- {id:29,day:"۹ دی",month:10,income:true,amount:980000,bank:"بانک پاسارگاد",cat:"درآمد",note:"واریز مشتری"},
- {id:30,day:"۸ دی",month:10,income:false,amount:520000,bank:"بانک پاسارگاد",cat:"خورد و خوراک",note:"رستوران"},
- {id:31,day:"۶ دی",month:10,income:false,amount:300000,bank:"بانک پاسارگاد",cat:"بنزین",note:"جایگاه سوخت"},
- {id:32,day:"۹ دی",month:10,income:false,amount:180000,bank:"کیوبانک",cat:"سایر",note:"انتقال و کارمزد"},
- {id:33,day:"۷ دی",month:10,income:true,amount:700000,bank:"کیوبانک",cat:"درآمد",note:"واریز به کارت"},
- {id:34,day:"۴ دی",month:10,income:false,amount:240000,bank:"کیوبانک",cat:"خورد و خوراک",note:"نان و لبنیات"}
-];
-const BUDGET={"خورد و خوراک":6000000,"بنزین":3000000,"خرید خونه":5000000,"کار":8000000};
+let txs=[];
+const TX_LS_KEY="jibinoTxV2";
+try{const _tx=JSON.parse(localStorage.getItem(TX_LS_KEY)||"[]"); if(Array.isArray(_tx))txs=_tx;}catch(e){}
+function saveTx(){try{localStorage.setItem(TX_LS_KEY,JSON.stringify(txs))}catch(e){}}
+const BUDGET={};
 const GOLD_GRAM=25266000, GOLD_W=28.75;
 let filter=null, month=10, modalTx=null;
 const MONTHS={9:"آذر ۱۴۰۵",10:"دی ۱۴۰۵",11:"بهمن ۱۴۰۵"};
@@ -2237,11 +2218,13 @@ document.getElementById('catModal').addEventListener('click',e=>{if(e.target.id=
 document.getElementById('catPickModal').addEventListener('click',e=>{if(e.target.id==='catPickModal')closeCatPick()});
 function txRow(t){
  const ic=fic(catIconKey(t.cat,CATS[t.cat]));
- return '<button type="button" class="tx" onclick="editCat('+t.id+')">'+
-  '<div class="ic" style="background:'+(CATCOLOR[t.cat]||"#e8e8e0")+'">'+ic+'</div>'+
-  '<div><div class="nm">'+(t.cat||"بدون دسته")+'</div>'+
-  '<div class="meta">'+t.bank+' • '+t.day+(t.note?" • "+t.note:"")+'</div></div>'+
-  '<div class="amt '+(t.income?"green":"red")+'">'+(t.income?"+":"−")+' '+fmt(t.amount)+'<small>تومان</small></div></button>';
+ return '<div class="tx" style="display:flex;align-items:center;gap:8px">'+
+  '<button type="button" onclick="editCat('+t.id+')" style="flex:1;display:flex;align-items:center;gap:10px;background:none;border:0;font-family:inherit;text-align:right;cursor:pointer;padding:0;min-width:0">'+
+  '<span class="ic" style="background:'+(CATCOLOR[t.cat]||"#e8e8e0")+'">'+ic+'</span>'+
+  '<span style="flex:1;min-width:0"><span class="nm">'+escHtml(t.cat||"بدون دسته")+'</span>'+
+  '<span class="meta" style="display:block">'+escHtml(t.bank)+' • '+escHtml(t.day)+(t.note?" • "+escHtml(t.note):"")+'</span></span>'+
+  '<span class="amt '+(t.income?"green":"red")+'">'+(t.income?"+":"−")+' '+fmt(t.amount)+'<small>تومان</small></span></button>'+
+  '<button type="button" class="mini del" aria-label="حذف این تراکنش" title="حذف" onclick="deleteTx('+t.id+')">'+fic('trash')+'</button></div>';
 }
 function renderHome(){
  const s=sums(10), i=s.i, o=s.o;
@@ -2263,11 +2246,11 @@ function renderHome(){
  Object.keys(CATS).forEach(c=>{const v=catSpent(c);if(v>topVal){topVal=v;topCat=c}});
  const fuelNow=catSpent("بنزین",10), fuelPrev=txs.filter(t=>t.month===9&&!t.income&&t.cat==="بنزین").reduce((a,t)=>a+t.amount,0);
  const predict=Math.round(o/9*30);
- document.getElementById("assistantText").innerHTML=
-  'فرشاد، این ماه تا امروز <b>'+fmt(o)+' تومان</b> خرج کردی؛ بیشترش برای <b>'+topCat+'</b> بوده. '+
-  (i>o?'تا اینجا <b class="green">'+fmt(i-o)+' تومان</b> جلو هستی ':'خرجت از درآمدت جلو زده، حواست باشه ')+
-  '<br> با این سرعت، خرج آخر ماهت حدود <b>'+fmt(predict)+' تومان</b> می‌شه.'+
-  (fuelPrev&&fuelNow>fuelPrev*0.3*1.4?'<br>هشدار: خرج بنزینت این ماه ('+fmt(fuelNow)+' تومان) از ماه قبل بیشتر شده، حواست باشه.':'');
+ document.getElementById("assistantText").innerHTML=(!i&&!o)?
+  'هنوز تراکنشی ثبت نشده فرشاد. کارتت رو ثبت کن؛ بعد از اولین خرید یا واریز، پیامک بانک خودش اینجا میاد.':
+  'این ماه <b>'+fmt(i)+' تومان</b> پول اومده و <b>'+fmt(o)+' تومان</b> خرج شده؛ '+
+  (i>=o?'<b class="green">'+fmt(i-o)+' تومان مونده.</b>':'<b>'+fmt(o-i)+' تومان بیشتر از درآمدت خرج کردی.</b>')+
+  (topVal>0?'<br>بیشترین خرجت برای <b>'+topCat+'</b> بوده: '+fmt(topVal)+' تومان.':'');
  const pend=txs.filter(t=>t.pending);
  const badge=document.getElementById("txBadge");
  badge.style.display=pend.length?"grid":"none"; badge.textContent=fa(pend.length);
@@ -2291,7 +2274,7 @@ function renderHome(){
     '<div class="choice3"><button class="what" onclick="openCatPick('+t.id+')">نه، مال چیه؟<br><small>از لیست انتخاب کن</small></button>'+
     '<button class="reject" onclick="rejectTx('+t.id+')">رد کن<br><small>این تراکنش رو حذف کن</small></button></div>'+
     '<div class="cattools"><button class="reset" onclick="openCatEditor(null,'+t.id+')">＋ دسته جدید بساز</button></div></div>'}).join("")
-  : '<div class="card"><div class="done-msg"> همه تراکنش‌ها دسته‌بندی شدن</div></div>';
+  : txs.length?'<div class="card"><div class="done-msg">همه تراکنش‌ها دسته‌بندی شدن</div></div>':'';
  const autos=txs.filter(t=>t.auto&&!t.pending).slice(0,2);
  const ab=document.getElementById("autoBox");
  if(ab)ab.innerHTML=autos.length?'<h2 class="sec">خودم ثبت کردم</h2>'+autos.map(function(t){
@@ -2302,7 +2285,7 @@ function renderHome(){
    '<button class="change" onclick="editCat('+t.id+')">نه، مال چیه؟</button>'+
    '<button class="undo" onclick="undoAuto('+t.id+')">↩ برگردون</button>'+
    '<button class="undo" onclick="rejectTx('+t.id+')">رد کن</button></div></div>'}).join(""):"";
- document.getElementById("budgetBox").innerHTML=CAT_GROUPS.map(function(g,gi){
+ const _bb=document.getElementById("budgetBox"); if(_bb)_bb.innerHTML=CAT_GROUPS.map(function(g,gi){
   const items=g.items.map(it=>it[0]).filter(c=>BUDGET[c]!=null); if(!items.length)return "";
   const tsp=items.reduce((a,c)=>a+catSpent(c),0),tlim=items.reduce((a,c)=>a+BUDGET[c],0);
   return groupOpen(gi)+groupHead(g,fa(items.length)+' بودجه • سقف '+fmt(tlim),fmt(tsp)+' <small>تومان</small>',tlim?tsp*100/tlim:0)+
@@ -2310,16 +2293,6 @@ function renderHome(){
    return '<div class="brow"><div class="top"><b><span class="cat-ic" style="background:'+(CATCOLOR[c]||'#d3f0e4')+'">'+fic(catIconKey(c,CATS[c]))+'</span>'+c+'</b>'+
    '<span class="nums">'+fmt(sp)+' از '+fmt(lim)+' تومان • '+fa(pct)+'٪</span></div>'+
    '<div class="bar"><i class="'+(sp>lim?"over":"")+'" style="width:'+pct+'%"></i></div></div>'}).join("")+'</div></details>'}).join("")||'<div class="empty">بودجه‌ای تعیین نشده</div>';
- document.getElementById("instBox").innerHTML=[
-  ["قسط بلوبانک",926345,"سررسید ۲۳ هر ماه","۱۴ روز دیگر"],
-  ["قسط وام ازدواج",770000,"سررسید ۳۰ هر ماه","۲۱ روز دیگر"],
-  ["چک تعمیرگاه",2300000,"سررسید ۲۰ دی","۱۱ روز دیگر"]].map(x=>
-  '<div class="inst"><div class="ic">'+fic('calendar')+'</div>'+
-   '<div><div class="nm">'+x[0]+'</div><div class="due">'+x[2]+'</div></div>'+
-   '<span class="days">'+x[3]+'</span>'+
-   '<div class="amt">'+fmt(x[1])+'<small>تومان</small></div></div>').join("");
- document.getElementById("goldVal").innerHTML=fmt(GOLD_W*GOLD_GRAM)+' <small>تومان</small>';
- document.getElementById("goldPer").textContent="هر گرم "+fmt(GOLD_GRAM)+" تومان • قیمت نمونه";
  const sc=selectedCard();
  const rb=document.getElementById("recentBox"); if(rb)rb.innerHTML=sc?txs.filter(t=>!t.pending&&t.bank===sc.bank).slice(0,4).map(txRow).join("")||'<div class="empty">تراکنشی برای این کارت نیست</div>':"";
 }
@@ -2332,7 +2305,7 @@ function renderTx(){
  const norm=x=>String(x).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/ي/g,"ی").replace(/ك/g,"ک");
  const q=norm(document.getElementById("searchInp").value||"").trim();
  let list=txs.filter(t=>!t.pending&&(!filter||t.cat===filter)&&(!q||norm(t.bank+t.cat+(t.note||"")+t.amount).includes(q)));
- if(!list.length){document.getElementById("txBox").innerHTML='<div class="card empty"><b>'+fic('search')+'</b>تراکنشی پیدا نشد<br>جستجو یا فیلتر رو عوض کن</div>';return}
+ if(!list.length){document.getElementById("txBox").innerHTML='<div class="card empty"><b>'+fic('search')+'</b>هنوز تراکنشی ثبت نشده<br>بعد از خرید با کارت، پیامک بانک خودش اینجا میاد</div>';return}
  let html="",lastDay="";
  list.forEach(t=>{ if(t.day!==lastDay){ if(lastDay)html+="</div>";
    html+='<div class="daylbl">'+t.day+' ۱۴۰۵</div><div class="card" style="padding:4px 16px">'; lastDay=t.day; }
@@ -2340,37 +2313,20 @@ function renderTx(){
  document.getElementById("txBox").innerHTML=html+"</div>";
 }
 function renderReport(){
- document.getElementById("monthLbl").textContent=MONTHS[month];
- const s=sums(month), i=s.i, o=s.o;
+ document.getElementById("monthLbl").textContent=MONTHS[month]||"این ماه";
+ const s=sums(month), i=s.i, o=s.o, left=i-o;
  document.getElementById("rIn").innerHTML=fmt(i)+' <small>تومان</small>';
  document.getElementById("rOut").innerHTML=fmt(o)+' <small>تومان</small>';
- const left=i-o, rl=document.getElementById("rLeft");
- rl.innerHTML=(left<0?"− ":"")+fmt(left)+' <small>تومان</small>';
+ const rl=document.getElementById("rLeft");
+ rl.innerHTML=(left<0?"− ":"")+fmt(Math.abs(left))+' <small>تومان</small>';
  rl.className="v "+(left>=0?"green":"red");
- document.getElementById("saveRate").innerHTML=i>0?
-  'نرخ پس‌انداز این ماه: <b>'+fa(Math.round(left*100/i))+'٪</b>':"این ماه درآمدی ثبت نشده";
  const rows=Object.keys(CATS).map(c=>[c,catSpent(c,month)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
- document.getElementById("repBox").innerHTML=rows.length?CAT_GROUPS.map(function(g,gi){
-  const gr=g.items.map(it=>[it[0],catSpent(it[0],month)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
-  if(!gr.length)return "";
-  const gt=gr.reduce((a,r)=>a+r[1],0);
-  return groupOpen(gi)+groupHead(g,fa(gr.length)+' دسته • '+fa(o?Math.round(gt*100/o):0)+'٪ خرج ماه',fmt(gt)+' <small>تومان</small>',o?gt*100/o:0)+
-  gr.map(function(r){const c=r[0],v=r[1];
-   return '<div class="rrow"><div class="top"><b><span class="cat-ic" style="background:'+(CATCOLOR[c]||'#d3f0e4')+'">'+fic(catIconKey(c,CATS[c]))+'</span>'+c+'</b>'+
-   '<span class="nums">'+fmt(v)+' تومان • '+fa(o?Math.round(v*100/o):0)+'٪</span></div>'+
-   '<div class="bar"><i style="width:'+(o?Math.round(v*100/o):0)+'%"></i></div></div>'}).join("")+'</div></details>'}).join("")
-  :'<div class="empty">این ماه خرجی ثبت نشده</div>';
- document.getElementById("monthsBox").innerHTML=Object.keys(MONTHS).map(function(mk){
-  const m=+mk,ms=sums(m);
-  const mgr=CAT_GROUPS.map(function(g){const gt=groupMonthTotal(g,m);return gt?'<div class="rrow"><div class="top"><b>'+escHtml(g.name)+'</b><span class="nums">'+fmt(gt)+' تومان</span></div></div>':""}).join("");
-  return groupOpen(0)+'<summary><span class="gmain"><span class="gname">'+MONTHS[m]+'</span></span><span class="gtotal">خرج '+fmt(ms.o)+' <small>تومان</small></span><span class="chev">'+fic('chevdown')+'</span></summary><div class="rows">'+(mgr||'<div class="empty">خرجی ثبت نشده</div>')+'</div></details>'}).join("");
- const cols=["#04805c","#11b29a","#34d399","#7cb342","#059669","#5eeaa0","#2e6350","#a7f3d0"];
- let acc=0; const segs=rows.map(function(r,ix){const pc=o?r[1]*100/o:0;const seg=cols[ix%cols.length]+" "+acc+"% "+(acc+pc)+"%";acc+=pc;return seg});
- document.getElementById("donutBox").innerHTML=rows.length?
-  '<div class="donutwrap"><div class="donut" style="background:conic-gradient('+segs.join(",")+')"><b>خرج ماه<br>'+fmt(o)+'<br>تومان</b></div>'+
-  '<div class="legend">'+rows.slice(0,5).concat(rows.length>5?[["بقیه دسته‌ها",rows.slice(5).reduce((a,r)=>a+r[1],0)]]:[]).map(function(r,ix){
-    return '<div><i style="background:'+cols[ix%cols.length]+'"></i>'+r[0]+'<span>'+fa(o?Math.round(r[1]*100/o):0)+'٪</span></div>'}).join("")+'</div></div>'
-  :'<div class="empty">این ماه خرجی ثبت نشده</div>';
+ document.getElementById("repBox").innerHTML=rows.length?rows.map(function(r,ix){
+   const c=r[0],v=r[1],pct=o?Math.round(v*100/o):0;
+   return '<div class="rrow"><div class="top"><b><span class="cat-ic" style="background:'+(CATCOLOR[c]||'#d3f0e4')+'">'+fic(catIconKey(c,CATS[c]))+'</span>'+escHtml(c)+(ix===0?' <span class="topchip">بیشترین</span>':'')+'</b>'+
+   '<span class="nums">'+fmt(v)+' تومان • '+fa(pct)+'٪</span></div>'+
+   '<div class="bar"><i style="width:'+Math.max(pct,3)+'%"></i></div></div>'}).join("")
+  :'<div class="empty">این ماه هنوز خرجی ثبت نشده.<br>بعد از خرید با کارت، پیامک بانک خودش اینجا میاد.</div>';
 }
 function renderCats(){
  document.getElementById("catChips").innerHTML=groupedCatList('settings',null);
@@ -2655,7 +2611,7 @@ document.getElementById("cashModal").addEventListener("click",e=>{if(e.target.id
 function submitCash(){
  const amt=+document.getElementById("cashAmt").value.replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/\D/g,"");
  if(!amt){toast("مبلغ رو وارد کن فرشاد");return}
- txs.unshift({id:Date.now(),day:"۹ دی",month:10,income:false,amount:amt,bank:"نقدی",
+ const _cj=jalaliNow(); txs.unshift({id:Date.now(),day:_cj.day,month:_cj.month,income:false,amount:amt,bank:"نقدی",
   cat:document.getElementById("cashCat").value,note:document.getElementById("cashNote").value.trim()||"خرج نقدی"});
  document.getElementById("cashModal").classList.remove("on");
  renderAll(); toast("خرج نقدی ثبت شد: "+fmt(amt)+" تومان");
@@ -2668,7 +2624,128 @@ function backup(){
  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
  toast("فایل پشتیبان آماده شد");
 }
-function renderAll(){renderCards();renderHome();renderTx();renderReport();renderCats()}
+function deleteTx(id){
+ const t=txs.find(x=>x.id===id); if(!t)return;
+ askConfirm("این تراکنش پاک بشه؟",fmt(t.amount)+" تومان • "+(t.note||t.bank),"آره، پاکش کن",function(){
+  if(t.applied&&t.kind!=="transfer"){const cd=cards.find(c=>c.bank===t.bank); if(cd)cd.balance+=t.income?-t.amount:t.amount;}
+  txs=txs.filter(x=>x.id!==id); renderAll(); toast("تراکنش حذف شد");
+ });
+}
+function dismissGuide(){try{localStorage.setItem("jibinoGuideDone","1")}catch(e){} const g=document.getElementById("startGuide"); if(g)g.style.display="none";}
+function askSmsPermission(){if(window.JibinoNative&&JibinoNative.requestPermissions){JibinoNative.requestPermissions();setTimeout(paintPermStatus,1500);toast("اگه پنجره اجازه اومد، «اجازه بده» رو بزن");}else toast("تو برنامه نصب‌شده روی گوشی، اجازه پیامک رو می‌خواد");}
+function clearAllData(){
+ askConfirm("همه‌چیز پاک بشه؟","همه تراکنش‌ها و موجودی کارت‌ها پاک می‌شن و برنامه از صفر شروع می‌شه. اطلاعات شماره کارتت می‌مونه.","آره، همه رو پاک کن",function(){
+  txs=[]; cards.forEach(function(c){c.balance=0; if(!c.number)c.active=false;});
+  try{localStorage.removeItem(TX_LS_KEY);}catch(e){}
+  renderAll(); goTab("home"); toast("پاک شد؛ از صفر شروع کن فرشاد");
+ });
+}
+
+/* ===== قفل اثر انگشت + پترن ===== */
+let lockCfg={finger:false,pattern:null};
+try{const _l=JSON.parse(localStorage.getItem("jibinoLock")||"null"); if(_l)lockCfg=_l;}catch(e){}
+function saveLock(){try{localStorage.setItem("jibinoLock",JSON.stringify(lockCfg))}catch(e){} paintLockSettings();}
+function patternHash(seq){let h=5381;const t="jibino:"+seq.join("-");for(let i=0;i<t.length;i++)h=((h*33)^t.charCodeAt(i))>>>0;return String(h);}
+let lockMode=null, patternSeq=[], patternFirst=null, fingerPurpose=null, patternDrawing=false;
+function paintLockSettings(){
+ const sw=document.getElementById("fingerSwitch"); if(sw)sw.classList.toggle("on",!!lockCfg.finger);
+ const fd=document.getElementById("fingerDs"); if(fd)fd.textContent=lockCfg.finger?"روشنه؛ موقع باز کردن اثر انگشت می‌خواد":"روشنش کن تا با اثر انگشت باز بشه";
+ const pd=document.getElementById("patternDs"); if(pd)pd.textContent=lockCfg.pattern?"روشنه؛ برای تغییر یا حذف دکمه رو بزن":"یه الگو بکش تا برنامه قفل بشه";
+ const pb=document.getElementById("patternBtn"); if(pb)pb.textContent=lockCfg.pattern?"تغییر پترن":"تنظیم پترن";
+ const po=document.getElementById("patternOffRow"); if(po)po.style.display=lockCfg.pattern?"flex":"none";
+}
+function buildPatternGrid(){
+ const g=document.getElementById("patternGrid"); if(!g||g.children.length)return;
+ for(let i=1;i<=9;i++){const d=document.createElement("button");d.type="button";d.dataset.dot=i;d.setAttribute("aria-label","نقطه "+i);
+  d.style.cssText="width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.10);cursor:pointer;padding:0";
+  d.innerHTML='<span style="display:block;width:16px;height:16px;border-radius:50%;background:#fff;margin:auto"></span>';
+  g.appendChild(d);}
+ const hit=function(e){const el=document.elementFromPoint(e.clientX,e.clientY);const btn=el&&el.closest?el.closest("[data-dot]"):null;return btn?+btn.dataset.dot:null;};
+ g.addEventListener("pointerdown",function(e){patternDrawing=true;const n=hit(e);if(n)addDot(n);e.preventDefault();});
+ g.addEventListener("pointermove",function(e){if(!patternDrawing)return;const n=hit(e);if(n)addDot(n);});
+ g.addEventListener("pointerup",function(){if(patternDrawing&&patternSeq.length>=4)submitPattern();patternDrawing=false;});
+}
+function addDot(n){if(patternSeq.includes(n))return;patternSeq.push(n);paintDots();
+ const c=document.getElementById("lockConfirm"); if(c)c.style.display=patternSeq.length>=4?"inline-block":"none";}
+function paintDots(){document.querySelectorAll("#patternGrid [data-dot]").forEach(function(d){
+ const on=patternSeq.includes(+d.dataset.dot);
+ d.style.background=on?"#fde689":"rgba(255,255,255,.10)";d.style.borderColor=on?"#fde689":"rgba(255,255,255,.55)";});}
+function resetPattern(){patternSeq=[];paintDots();const c=document.getElementById("lockConfirm");if(c)c.style.display="none";}
+function showLock(mode,title,msg){
+ lockMode=mode;patternFirst=null;buildPatternGrid();resetPattern();
+ document.getElementById("lockTitle").textContent=title;
+ document.getElementById("lockMsg").textContent=msg;
+ document.getElementById("lockFingerBtn").style.display=(mode==="unlock"&&lockCfg.finger)?"inline-block":"none";
+ document.getElementById("lockCancelBtn").style.display=(mode==="unlock")?"none":"inline-block";
+ document.getElementById("lockScreen").style.display="block";
+}
+function hideLock(){document.getElementById("lockScreen").style.display="none";lockMode=null;resetPattern();}
+function cancelPattern(){hideLock();}
+function lockMsg(t){document.getElementById("lockMsg").textContent=t;}
+function submitPattern(){
+ if(patternSeq.length<4){lockMsg("پترن باید حداقل ۴ نقطه باشه؛ دوباره بکش");resetPattern();return;}
+ const h=patternHash(patternSeq);
+ if(lockMode==="unlock"){
+   if(h===lockCfg.pattern){hideLock();toast("خوش اومدی فرشاد");}
+   else{lockMsg("پترن اشتباهه؛ دوباره بکش");resetPattern();}
+ }else if(lockMode==="set1"){
+   patternFirst=h;lockMode="set2";resetPattern();lockMsg("حالا همون پترن رو دوباره بکش تا مطمئن بشیم");
+ }else if(lockMode==="set2"){
+   if(h===patternFirst){lockCfg.pattern=h;saveLock();hideLock();toast("قفل پترن روشن شد");}
+   else{lockMode="set1";patternFirst=null;resetPattern();lockMsg("دو تا پترن یکی نشدن؛ از اول بکش");}
+ }else if(lockMode==="verifyChange"){
+   if(h===lockCfg.pattern){lockMode="set1";resetPattern();lockMsg("پترن تازه رو بکش");}
+   else{lockMsg("پترن فعلی اشتباهه؛ دوباره بکش");resetPattern();}
+ }else if(lockMode==="verifyDisable"){
+   if(h===lockCfg.pattern){lockCfg.pattern=null;saveLock();hideLock();toast("قفل پترن خاموش شد");}
+   else{lockMsg("پترن اشتباهه؛ دوباره بکش");resetPattern();}
+ }
+}
+function patternButton(){
+ if(!lockCfg.pattern){showLock("set1","تنظیم پترن","یه پترن بکش؛ حداقل ۴ نقطه رو به هم وصل کن");}
+ else askConfirm("پترن رو چیکار کنم؟","می‌تونی پترن رو عوض کنی یا قفل پترن رو خاموش کنی.","تغییر پترن",function(){showLock("verifyChange","تغییر پترن","اول پترن فعلی رو بکش");});
+}
+function disablePattern(){if(lockCfg.pattern)showLock("verifyDisable","خاموش کردن پترن","پترن فعلی رو بکش تا قفل خاموش بشه");}
+function toggleFinger(){
+ if(lockCfg.finger){lockCfg.finger=false;saveLock();toast("قفل اثر انگشت خاموش شد");return;}
+ if(!(window.JibinoNative&&JibinoNative.fingerprint)){toast("اثر انگشت فقط تو برنامه نصب‌شده روی گوشی کار می‌کنه");return;}
+ fingerPurpose="enable";toast("انگشتت رو بذار تا مطمئن بشیم کار می‌کنه");JibinoNative.fingerprint();
+}
+function tryFingerUnlock(){
+ if(window.JibinoNative&&JibinoNative.fingerprint){fingerPurpose="unlock";JibinoNative.fingerprint();}
+ else lockMsg("اثر انگشت در دسترس نیست؛ پترن رو بکش");
+}
+window.__jibinoBio=function(ok){
+ if(fingerPurpose==="enable"){
+   fingerPurpose=null;
+   if(ok){lockCfg.finger=true;saveLock();toast("قفل اثر انگشت روشن شد");}
+   else{paintLockSettings();toast("اثر انگشت تأیید نشد؛ قفل روشن نشد");}
+ }else if(fingerPurpose==="unlock"||lockMode==="unlock"){
+   fingerPurpose=null;
+   if(ok){hideLock();toast("خوش اومدی فرشاد");}
+   else lockMsg("اثر انگشت نشد؛ پترن رو بکش");
+ }
+};
+window.addEventListener("load",function(){setTimeout(initLock,300)});
+function paintPermStatus(){
+ const el=document.getElementById("permDs"); if(!el)return;
+ if(window.JibinoNative&&JibinoNative.permissionStatus){
+   try{const st=JibinoNative.permissionStatus();
+     el.textContent=(st.indexOf("sms=1")>=0?"اجازه پیامک داده شده ✓":"اجازه پیامک داده نشده؛ دکمه «اجازه بده» رو بزن")+(st.indexOf("notif=1")>=0?" • اعلان روشنه":" • اعلان خاموشه");
+   }catch(e){el.textContent="برای ثبت خودکار واریز و برداشت لازمه";}
+ }else el.textContent="تو برنامه نصب‌شده روی گوشی نشون داده می‌شه";
+}
+function initLock(){
+ try{if(localStorage.getItem("jibinoHideBal")==="1")document.body.classList.add("hidebal");}catch(e){}
+ paintHideBal();paintPermStatus();
+ paintLockSettings();
+ if(lockCfg.pattern||lockCfg.finger){
+   showLock("unlock","برنامه قفله",lockCfg.pattern?"پترنت رو بکش":"با اثر انگشت بازش کن");
+   if(lockCfg.finger)setTimeout(tryFingerUnlock,700);
+ }
+}
+function renderAll(){saveTx();if(typeof saveCards==="function")saveCards();renderCards();renderHome();renderTx();renderReport();renderCats();
+ const g=document.getElementById("startGuide"); if(g)g.style.display=localStorage.getItem("jibinoGuideDone")?"none":"block";}
 function goTab(name){
  document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("on",s.id==="tab-"+name));
  document.querySelectorAll(".tbtn").forEach(b=>b.classList.toggle("on",b.dataset.tab===name));
@@ -2707,19 +2784,55 @@ function modalOk(){
 }
 document.getElementById("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal()});
 /* ===== موتور دقت پیامک ===== */
-const OFFICIAL_SENDERS={"بلوبانک":["+9830006219","tag"],"بانک تجارت":["+9830006273","tag"],
-"بانک مهر ایران":["+9830006063","tag"],"بانک شهر":["+9830005028","tag"],
-"بانک صادرات":["+9830006037","tag"],"بانک ملی":["+9830006037","tag"],
-"بانک پاسارگاد":["+9830005022","tag"],"کیوبانک":["+9830006063","tag"]};
+/* سرشماره‌های شناخته‌شده واقعی (پیشوند)؛ نبودن در این لیست یعنی رد شدن نیست */
+const KNOWN_SENDER_BANKS=[["1000900","بانک پاسارگاد"],["200070","بانک تجارت"],
+["200060","بانک صادرات"],["300017","بانک ملی"]];
+const SENDER_NAME_BANKS=[[/blu/i,"بلوبانک"],[/q\s?bank/i,"کیوبانک"],
+[/pasargad/i,"بانک پاسارگاد"],[/tejarat/i,"بانک تجارت"],[/saderat/i,"بانک صادرات"],
+[/melli/i,"بانک ملی"],[/shahr/i,"بانک شهر"],[/mehr/i,"بانک مهر ایران"]];
+const TEXT_BANK_ALIASES=[
+[/بلوبانک|بلو\s*بانک|(?:^|\n)\s*بلو(?=[\s:：]|$)|\bblu\b/i,"بلوبانک"],
+[/کیوبانک|کیو\s*بانک|q\s?bank/i,"کیوبانک"],
+[/مهر\s*ایران|بانک\s*مهر/i,"بانک مهر ایران"],
+[/بانک\s*شهر/i,"بانک شهر"],
+[/بانک\s*صادرات|(?:^|\n)\s*صادرات(?=[\s:：]|$)/i,"بانک صادرات"],
+[/بانک\s*ملی/i,"بانک ملی"],
+[/پاسارگاد/i,"بانک پاسارگاد"],
+[/بانک\s*تجارت|(?:^|\n)\s*تجارت(?=[\s:：]|$)/i,"بانک تجارت"]];
+function normSender(x){
+ let s=faDigits(x==null?"":x).trim().replace(/[\s\-()]/g,"");
+ if(s.startsWith("+98"))s=s.slice(3);
+ else if(s.startsWith("0098"))s=s.slice(4);
+ else if(/^98(?=(?:9|1000|2000|3000|5000))/.test(s))s=s.slice(2);
+ if(/^9\d{9}$/.test(s))s="0"+s;
+ return s;
+}
+function senderBank(sender){
+ const s=normSender(sender);
+ for(const pair of KNOWN_SENDER_BANKS)if(s.startsWith(pair[0]))return pair[1];
+ for(const pair of SENDER_NAME_BANKS)if(pair[0].test(s))return pair[1];
+ return null;
+}
+function isBankSender(sender){
+ const s=normSender(sender);
+ if(!s||/^09\d{9}$/.test(s))return false;
+ if(/^(?:1000|2000|3000|5000)\d{1,6}$/.test(s))return true;
+ if(/^[A-Za-z][A-Za-z0-9 ._-]*$/.test(s)&&/blu|bank|pasargad|tejarat|saderat|melli|shahr|mehr/i.test(s))return true;
+ return false;
+}
+function detectSmsBank(text,sender,fallback){
+ for(const pair of TEXT_BANK_ALIASES)if(pair[0].test(text||""))return pair[1];
+ const bySender=senderBank(sender); if(bySender)return bySender;
+ return fallback||null;
+}
 const seenSms=new Set();
 function faDigits(x){return String(x).replace(/٬/g,",").replace(/،/g,",").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d))}
 function smsHash(x){let h=0;const t=faDigits(x).replace(/\s+/g,"");for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return h}
 function parseSms(raw,sender,bank){
  const text=faDigits(raw||"");
- const out={ok:false,kind:"unknown",amount:0,balance:null,bank:bank||null,reason:""};
- const normSender=x=>String(x).replace(/[\s-]/g,"").replace(/^\+98/,"").replace(/^98(?=3)/,"");
- const official=Object.values(OFFICIAL_SENDERS).flat().map(normSender);
- if(sender&&!official.includes(normSender(sender))){out.kind="fake";out.reason="شماره فرستنده رسمی نیست";return out}
+ const out={ok:false,kind:"unknown",amount:0,balance:null,bank:detectSmsBank(text,sender,bank),reason:""};
+ out.bankUnknown=!out.bank;
+ if(!isBankSender(sender)){out.kind="fake";out.reason="شماره فرستنده رسمی نیست";return out}
  if(/رمز یکبار|رمز یک‌بار|کد تایید|کد تأیید|OTP/i.test(text)){out.kind="otp";out.reason="رمز یک‌بارمصرف، تراکنش نیست";return out}
  if(/ناموفق|انجام نشد|رد شد|خطا/.test(text)){out.kind="failed";out.reason="تراکنش ناموفق";return out}
  if(/موجودی حساب شما|اعلام موجودی/.test(text)&&!/واریز|برداشت|خرید|انتقال/.test(text)){out.kind="balance";out.reason="فقط اعلام موجودی";return out}
@@ -2737,6 +2850,9 @@ function parseSms(raw,sender,bank){
  if(/برداشت|خرید|انتقال|پرداخت/.test(text)){out.ok=true;out.kind="expense";out.income=false;return out}
  out.reason="نوع تراکنش معلوم نیست؛ از کاربر بپرس";return out;
 }
+function jalaliNow(){try{const parts=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{day:"numeric",month:"long"}).formatToParts(new Date());const pv={};parts.forEach(x=>pv[x.type]=x.value);
+ const names=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+ return{day:pv.day+" "+pv.month,month:names.indexOf(pv.month)+1||10};}catch(e){return{day:"امروز",month:10}}}
 function ingestSms(raw,sender,bank,note,meta){
  const h=smsHash(sender+raw);
  if(seenSms.has(h))return{ok:false,kind:"duplicate",reason:"پیامک تکراری، دوباره ثبت نشد"};
@@ -2744,103 +2860,27 @@ function ingestSms(raw,sender,bank,note,meta){
  if(!p.ok)return p;
  seenSms.add(h);
  // انتقال داخلی: برداشت/واریز هم‌مبلغ بین کارت‌های خودت در پنجره کوتاه
- const twin=txs.find(t=>t.pending&&t.amount===p.amount&&t.income!==p.income&&t.bank!==bank&&t.kind!=="transfer");
+ const bankName=p.bank||"بانک نامشخص";
+ const twin=txs.find(t=>t.pending&&t.amount===p.amount&&t.income!==p.income&&t.bank!==bankName&&t.kind!=="transfer");
  meta=meta||{};
- const t={id:Date.now()+Math.random(),day:meta.day||"۹ دی",month:10,income:p.income,amount:p.amount,bank:bank,
+ const _j=jalaliNow(); const t={id:Date.now()+Math.random(),day:meta.day||_j.day,month:meta.month||_j.month,income:p.income,amount:p.amount,bank:bankName,
    cat:null,note:note||(p.kind==="refund"?"برگشت وجه":"پیامک بانک"),pending:true,kind:p.kind,smsBalance:p.balance,
    raw:raw,hour:(meta.hour!=null?meta.hour:new Date().getHours()),weekday:meta.weekday||null};
  if(twin){t.kind="transfer";twin.kind="transfer";t.note="انتقال بین کارت‌های خودت";twin.note="انتقال بین کارت‌های خودت";}
  // تطبیق موجودی
- const cd=cards.find(c=>c.bank===bank);
+ const cd=cards.find(c=>c.bank===bankName);
  if(cd&&p.balance!=null){
    const expected=cd.balance+(p.income?p.amount:-p.amount);
    if(Math.abs(expected-p.balance)>1)t.warn="موجودی پیامک با حساب برنامه نمی‌خونه؛ شاید یه تراکنش جا افتاده";
  }
  txs.unshift(t);
  const gs=guessCat(t); t.guess=gs;
- if(!twin&&t.kind!=="transfer"&&gs[0]&&gs[0].conf>=90){
+ if(p.bankUnknown)t.warn="بانک پیامک معلوم نشد؛ با «بانک نامشخص» ثبت شد تا خودت اصلاحش کنی";
+ if(!p.bankUnknown&&!twin&&t.kind!=="transfer"&&gs[0]&&gs[0].conf>=90){
   t.cat=gs[0].cat;t.pending=false;t.auto=true;t.autoConf=gs[0].conf;t.guessWhy=gs[0].why;t.applied=true;
-  const cd2=cards.find(c=>c.bank===bank); if(cd2)cd2.balance+=t.income?t.amount:-t.amount;
+  const cd2=cards.find(c=>c.bank===bankName); if(cd2)cd2.balance+=t.income?t.amount:-t.amount;
  }
  return{ok:true,kind:t.kind,tx:t,warn:t.warn,guess:gs,auto:!!t.auto};
-}
-const SMS_RAW=[
- {bank:"بلوبانک",sender:"30006219",note:"فروشگاه امیران اکو",hour:19,weekday:"چهارشنبه",raw:"بلوبانک\nخرید 845,000 تومان\nفروشگاه امیران اکو\nکارت 6219****4821"},
- {bank:"بانک شهر",sender:"30005028",note:"فروشگاه اوکالا",hour:18,raw:"بانک شهر\nخرید 1,240,000 تومان\nفروشگاه اوکالا"},
- {bank:"بانک تجارت",sender:"30006273",note:"جانبو",hour:17,raw:"بانک تجارت\nخرید 2,680,000 تومان\nفروشگاه جانبو"},
- {bank:"بلوبانک",sender:"30006219",note:"جایگاه سوخت",hour:8,raw:"بلوبانک\nخرید 650,000 تومان\nجایگاه سوخت"},
- {bank:"کیوبانک",sender:"30006063",note:"اسنپ",hour:13,raw:"کیوبانک\nبرداشت 185,000 تومان\nاسنپ"},
- {bank:"بانک پاسارگاد",sender:"30005022",note:"دیجی‌کالا",hour:21,raw:"بانک پاسارگاد\nخرید اینترنتی 3,450,000 تومان\nدیجی‌کالا"},
- {bank:"بانک ملی",sender:"30006037",note:"داروخانه",hour:12,raw:"بانک ملی\nخرید 420,000 تومان\nداروخانه"},
- {bank:"بانک صادرات",sender:"30006037",note:"قبض برق شناسه قبض",hour:10,raw:"بانک صادرات\nپرداخت قبض برق 386,000 تومان\nشناسه قبض 123456789"},
- {bank:"بلوبانک",sender:"30006219",note:"قسط",hour:9,day:"۲۳ دی",raw:"بلوبانک\nبرداشت 926,345 تومان\nقسط"},
- {bank:"بانک مهر ایران",sender:"30006063",note:"قسط",hour:9,day:"۳۰ دی",raw:"بانک مهر ایران\nبرداشت 770,000 تومان\nقسط"},
- {bank:"بلوبانک",sender:"30006219",note:"قصابی",hour:11,raw:"بلوبانک\nخرید 1,850,000 تومان\nقصابی"},
- {bank:"بانک شهر",sender:"30005028",note:"مرغ‌فروشی",hour:11,raw:"بانک شهر\nخرید 760,000 تومان\nمرغ‌فروشی"},
- {bank:"بانک تجارت",sender:"30006273",note:"ماهی‌فروشی",hour:12,raw:"بانک تجارت\nخرید 980,000 تومان\nماهی‌فروشی"},
- {bank:"بانک ملی",sender:"30006037",note:"تره‌بار",hour:10,weekday:"جمعه",raw:"بانک ملی\nخرید 540,000 تومان\nتره‌بار"},
- {bank:"کیوبانک",sender:"30006063",note:"نانوایی سنگک",hour:7,raw:"کیوبانک\nخرید 45,000 تومان\nنانوایی سنگک"},
- {bank:"بانک پاسارگاد",sender:"30005022",note:"رستوران",hour:20,raw:"بانک پاسارگاد\nخرید 890,000 تومان\nرستوران"},
- {bank:"بلوبانک",sender:"30006219",note:"خرید از فروشگاه",hour:16,raw:"بلوبانک\nخرید 485,000 تومان\nخرید از فروشگاه"},
- {bank:"بانک تجارت",sender:"30006273",note:"تسویه کار آب‌پاشی",hour:15,raw:"بانک تجارت\nواریز 12,000,000 تومان\nتسویه کار آب‌پاشی"},
- {bank:"بانک مهر ایران",sender:"30006063",note:"واریز مشتری",hour:14,raw:"بانک مهر ایران\nواریز 3,200,000 تومان\nواریز مشتری"},
- {bank:"بانک صادرات",sender:"30006037",note:"برداشت از خودپرداز",hour:13,raw:"بانک صادرات\nبرداشت 500,000 تومان\nخودپرداز"},
- {bank:"بانک شهر",sender:"30005028",note:"اینترنت مخابرات",hour:10,raw:"بانک شهر\nپرداخت 295,000 تومان\nاینترنت مخابرات"},
- {bank:"بانک ملی",sender:"30006037",note:"پوشاک",hour:18,raw:"بانک ملی\nخرید 1,650,000 تومان\nپوشاک"},
- {bank:"بانک پاسارگاد",sender:"30005022",note:"ویزیت مطب دکتر",hour:17,raw:"بانک پاسارگاد\nخرید 600,000 تومان\nویزیت مطب دکتر"},
- {bank:"کیوبانک",sender:"30006063",note:"انتقال به دیگران",hour:22,raw:"کیوبانک\nانتقال 700,000 تومان\nکارت به کارت"}
-];
-let smsSeq=0;
-function simulateSms(){
- const s=SMS_RAW[smsSeq++%SMS_RAW.length];
- const r=ingestSms(s.raw+" #"+smsSeq,s.sender,s.bank,s.note,{hour:s.hour,weekday:s.weekday,day:s.day});
- renderAll(); goTab("home");
- if(!r.ok){toast(''+r.reason);return}
- const g=r.guess&&r.guess[0];
- showNotif(r.tx,g,r.auto);
- if(r.warn)setTimeout(()=>toast("هشدار: "+r.warn),400);
-}
-function runSmsTests(){
- const cases=[
-  ["تکراری","بلوبانک\nخرید 100,000 تومان\nموجودی: 1,000,000 تومان","30006219","بلوبانک","duplicate2"],
-  ["کارمزد","بلوبانک\nکارمزد 6,000 تومان","30006219","بلوبانک","fee"],
-  ["رمز یک‌بارمصرف","کد تایید: 123456 مبلغ 5,000,000 تومان","30006219","بلوبانک","otp"],
-  ["برگشت وجه","بانک تجارت\nبرگشت وجه 250,000 تومان\nموجودی: 2,000,000 تومان","30006273","بانک تجارت","refund"],
-  ["ریال به تومان","بانک تجارت\nواریز 10,000,000 ریال","30006273","بانک تجارت","income:1000000"],
-  ["ارقام فارسی","بانک ملی\nبرداشت ۵۰۰٬۰۰۰ تومان","30006037","بانک ملی","expense:500000"],
-  ["ناموفق","بلوبانک\nخرید 300,000 تومان ناموفق بود","30006219","بلوبانک","failed"],
-  ["فرستنده جعلی","بلوبانک\nواریز 9,000,000 تومان","09120000000","بلوبانک","fake"],
-  ["فقط موجودی","بلوبانک\nموجودی حساب شما: 12,480,000 تومان","30006219","بلوبانک","balance"],
-  ["مبلغ و موجودی قاطی نشه","بانک شهر\nخرید 200,000 تومان\nموجودی: 8,000,000 تومان","30005028","بانک شهر","expense:200000"]
- ];
- const results=[];
- cases.forEach(function(c){
-   if(c[4]==="duplicate2"){
-     const a=ingestSms(c[1],c[2],c[3],"تست"); const b=ingestSms(c[1],c[2],c[3],"تست");
-     // پاک‌کردن تراکنش تست از لیست
-     if(a.tx)txs=txs.filter(t=>t.id!==a.tx.id);
-     results.push({name:c[0],pass:b.kind==="duplicate",detail:b.reason});return;
-   }
-   const p=parseSms(c[1],c[2],c[3]);
-   const exp=c[4].split(":");
-   const pass=p.kind===exp[0]&&(!exp[1]||p.amount===+exp[1]);
-   results.push({name:c[0],pass:pass,detail:p.kind+(p.amount?" • "+fmt(p.amount)+" تومان":"")+(p.reason?" • "+p.reason:"")});
- });
- // انتقال داخلی
- const before=txs.length;
- const x=ingestSms("بلوبانک\nبرداشت 400,000 تومان #t1","30006219","بلوبانک","انتقال");
- const y=ingestSms("بانک تجارت\nواریز 400,000 تومان #t2","30006273","بانک تجارت","انتقال");
- results.push({name:"انتقال داخلی",pass:!!(x.tx&&y.tx&&x.tx.kind==="transfer"&&y.tx.kind==="transfer"),detail:"خرج و درآمد حساب نمی‌شه، فقط جابه‌جاییه"});
- txs=txs.slice(0,before-(txs.length-before)); txs=txs.filter(t=>!(x.tx&&t.id===x.tx.id)&&!(y.tx&&t.id===y.tx.id));
- return results;
-}
-function showSmsTests(){
- const r=runSmsTests(); renderAll();
- const passed=r.filter(x=>x.pass).length;
- document.getElementById("smsTestBox").innerHTML=
-  '<div class="active-count" style="margin-top:10px"> '+fa(passed)+' از '+fa(r.length)+' تست رد شد</div>'+
-  r.map(x=>'<div class="testrow'+(x.pass?"":" fail")+'"><span class="st">'+(x.pass?"":"")+'</span><span><b>'+x.name+'</b><br>'+x.detail+'</span></div>').join("");
- toast("تست پیامک: "+fa(passed)+" از "+fa(r.length)+" رد شد");
 }
 let curModel=1;
 function setModel(n){
@@ -2912,7 +2952,7 @@ document.getElementById("confirmModal").addEventListener("click",e=>{if(e.target
 /* ===== کارت‌های بانکی: هر بانک رنگ خودش ===== */
 const BANKS={
  "بلوبانک":{g:"linear-gradient(135deg,#f8d7c9,#eab09e 38%,#d48c7a 68%,#b76e79)",logo:"ب",lc:"#1a56db",des:"blu",en:"blu"},
- "بانک مهر ایران":{g:"linear-gradient(135deg,#1e8a5a,#0f6b3f 55%,#5a3d1e)",logo:"م",lc:"#0f6b3f",des:"mehr",en:"Mehr Iran"},
+ "بانک مهر ایران":{g:"linear-gradient(135deg,#1e8a5a,#0f6b3f 55%,#0a4d2e)",logo:"م",lc:"#0f6b3f",des:"mehr",en:"Mehr Iran"},
  "بانک شهر":{g:"linear-gradient(135deg,#e33229,#c8102e 55%,#8f0a20)",logo:"ش",lc:"#c8102e",des:"shahr",en:"Shahr"},
  "بانک صادرات":{g:"linear-gradient(135deg,#1b4f9c,#0d3570 55%,#08244d)",logo:"ص",lc:"#0d3570",des:"saderat",en:"Saderat"},
  "بانک ملی":{g:"linear-gradient(135deg,#f3e2b3,#d9b45c 55%,#a97e2f)",logo:"م",lc:"#8a6414",des:"melli",en:"Melli"},
@@ -2949,16 +2989,7 @@ const BANKS={
 /* بانک‌های پیامک (همان لیست پارسر برنامه واقعی) */
 const SMS_BANKS=["بلوبانک","بانک مهر ایران","بانک شهر","بانک صادرات","بانک ملی","بانک پاسارگاد","بانک تجارت","کیوبانک"];
 const MY_BANKS=["بلوبانک","بانک تجارت","بانک مهر ایران","بانک شهر","بانک صادرات","بانک ملی","بانک پاسارگاد","کیوبانک"];
-let cards=[
- {bank:"بلوبانک",last4:"4821",holder:"فرشاد مقدم",exp:"08/29",balance:12480000,active:true},
- {bank:"بانک تجارت",last4:"7395",holder:"فرشاد مقدم",exp:"11/28",balance:28650000,active:true},
- {bank:"بانک مهر ایران",last4:"2214",holder:"فرشاد مقدم",exp:"05/29",balance:3250000,active:true},
- {bank:"بانک شهر",last4:"9083",holder:"فرشاد مقدم",exp:"02/30",balance:1860000,active:true},
- {bank:"بانک صادرات",last4:"6640",holder:"فرشاد مقدم",exp:"07/28",balance:940000,active:true},
- {bank:"بانک ملی",last4:"3357",holder:"فرشاد مقدم",exp:"10/29",balance:5420000,active:true},
- {bank:"بانک پاسارگاد",last4:"1179",holder:"فرشاد مقدم",exp:"04/30",balance:2780000,active:true},
- {bank:"کیوبانک",last4:"5502",holder:"فرشاد مقدم",exp:"12/29",balance:1150000,active:true}
-];
+let cards=MY_BANKS.map(function(b){return{bank:b,last4:"----",holder:"فرشاد مقدم",exp:"--/--",balance:0,active:false}});
 /* طرح آماده بقیه بانک‌ها: پیش‌فرض غیرفعال، با کلید تنظیمات فعال می‌شن */
 Object.keys(BANKS).forEach(function(b){
  if(!cards.some(c=>c.bank===b))
@@ -2972,7 +3003,9 @@ try{
   if(c)Object.assign(c,sc);
   else if(BANKS[sc.bank])cards.push(sc);
  });
-}catch(e){}
+ }catch(e){}
+(function(){const SAMPLE={"4821":12480000,"7395":28650000,"2214":3250000,"9083":1860000,"6640":940000,"3357":5420000,"1179":2780000,"5502":1150000};
+ cards.forEach(function(c){if(!c.number&&SAMPLE[c.last4]===c.balance){c.balance=0;c.active=false;c.last4="----";c.exp="--/--";}});})();
 function saveCards(){try{localStorage.setItem(CARDS_LS_KEY,JSON.stringify(cards))}catch(e){}}
 function activeCards(){return cards.filter(c=>c.active)}
 
@@ -3008,13 +3041,14 @@ function cardHTML(c){
   '</div>';
  const fullnum=c.number?String(c.number).replace(/(\d{4})(?=\d)/g,"$1 "):(bin+" 6037 1234 "+c.last4);
  const back='<div class="bcard back d-'+des+'" style="background:'+grad+'"><div class="back-min"><div class="stripe"></div>'+
-  '<div class="rows"><div><div class="lbl">شماره کارت</div><div class="numrow"><span class="num">'+fullnum+'</span>'+
-  '<button type="button" class="copyicon" data-copy="'+fullnum.replace(/ /g,"")+'" aria-label="کپی شماره کارت"><svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1"/></svg> کپی</button></div></div>'+
+  '<div class="rows"><div><div class="lbl">شماره کارت</div><div class="numrow"><span class="num">'+fullnum+'</span></div></div>'+
    '<div class="pair"><div><div class="lbl">تاریخ انقضا</div><b>'+escHtml(c.exp)+'</b></div>'+
    '<div><div class="lbl">CVV2</div><button type="button" class="cvv" data-cvv="'+escHtml(c.cvv||"123")+'">•••</button></div></div></div>'+
    (c.iban?'<div class="ibanrow">'+escHtml(String(c.iban).replace(/(.{4})/g,"$1 ").trim())+'</div>':'')+
-   '<div class="holderrow"><div class="holder">'+escHtml(c.holder)+'</div>'+
-   '<button type="button" class="editcard" data-bank="'+escHtml(c.bank)+'"> ویرایش اطلاعات</button></div></div></div>';
+   '<div class="holderrow"><div class="holder">'+escHtml(c.holder)+'</div><div class="back-actions">'+
+   '<button type="button" class="copyicon" data-copy="'+fullnum.replace(/ /g,"")+'" aria-label="کپی شماره کارت" title="کپی شماره کارت">'+fic('copy')+'</button>'+
+   '<button type="button" class="editcard" data-bank="'+escHtml(c.bank)+'" aria-label="ویرایش اطلاعات کارت" title="ویرایش اطلاعات کارت">'+fic('edit')+'</button></div>'+
+   '</div></div></div>';
  return '<div class="flip" data-bank="'+c.bank+'" title="بزن پشت کارت رو ببین"><div class="flip-inner">'+front+back+'</div></div>';
 }
 function cardTx(c){return txs.filter(t=>t.bank===c.bank&&t.month===10&&!t.pending)}
@@ -3281,10 +3315,10 @@ document.addEventListener("click",async function(e){
   const old=cp.innerHTML;
   const ok=await copyTextRobust(num);
   if(ok){
-   cp.innerHTML=fic('check')+' کپی شد'; cp.classList.add("done");
+   cp.innerHTML=fic('check'); cp.classList.add("done");
    toast("شماره کارت کپی شد");
   }else{
-   cp.innerHTML="کپی نشد";
+   cp.innerHTML=fic('warn');
    toast("هشدار: گوشی اجازه کپی نداد؛ شماره کارت اینه:\n"+num);
   }
   setTimeout(()=>{cp.innerHTML=old;cp.classList.remove("done")},1800);
@@ -3303,11 +3337,9 @@ document.addEventListener("click",async function(e){
 <script>
 window.__jibinoSms=function(body,sender){
  try{
-  var banks=["بلوبانک","بانک مهر ایران","بانک شهر","بانک صادرات","بانک ملی","بانک پاسارگاد","بانک تجارت","کیوبانک"];
-  var bank=banks.find(function(b){return body.indexOf(b)>=0})||"بلوبانک";
-  var r=ingestSms(body,sender,bank,"پیامک بانک");
+  var r=ingestSms(body,sender,null,"پیامک بانک");
   renderAll(); goTab("home");
-  if(r&&r.ok){var g=r.guess&&r.guess[0]; showNotif(r.tx,g,r.auto);}
+  if(r&&r.ok){var g=r.guess&&r.guess[0]; showNotif(r.tx,g,r.auto); if(r.warn)toast("هشدار: "+r.warn);}
  }catch(e){}
 };
 </script>

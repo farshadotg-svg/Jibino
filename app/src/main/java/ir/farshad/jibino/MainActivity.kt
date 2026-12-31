@@ -59,6 +59,12 @@ class MainActivity : FragmentActivity() {
         }
     }
     inner class Bridge {
+        @JavascriptInterface fun requestPermissions() { runOnUiThread { requestPerms() } }
+        @JavascriptInterface fun permissionStatus(): String {
+            val sms = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED
+            val notif = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            return "sms=" + (if (sms) 1 else 0) + ",notif=" + (if (notif) 1 else 0)
+        }
         @JavascriptInterface fun toast(msg: String) { runOnUiThread { Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show() } }
         @JavascriptInterface fun fingerprint() {
             runOnUiThread {
@@ -117,9 +123,15 @@ class SmsReceiver : BroadcastReceiver() {
         }
     }
     private fun looksBank(sender: String, body: String): Boolean {
-        val s = sender.replace("+98", "0").replace(" ", "")
-        val official = s.startsWith("3000") || s.startsWith("2000") || s.startsWith("1000") ||
-            s.contains("blu", true) || s.contains("bank", true)
+        var s = sender.replace(" ", "").replace("-", "")
+        if (s.startsWith("+98")) s = s.removePrefix("+98")
+        else if (s.startsWith("0098")) s = s.removePrefix("0098")
+        else if (s.startsWith("98") && listOf("9","1000","2000","3000","5000").any { s.substring(2).startsWith(it) }) s = s.substring(2)
+        if (s.length == 10 && s.startsWith("9")) s = "0" + s
+        val official = !s.startsWith("09") && (s.startsWith("3000") || s.startsWith("2000") ||
+            s.startsWith("1000") || s.startsWith("5000") ||
+            s.contains("blu", true) || s.contains("bank", true) ||
+            listOf("pasargad","tejarat","saderat","melli","shahr","mehr").any { s.contains(it, true) })
         val money = listOf("برداشت","واریز","خرید","پرداخت","انتقال","موجودی").any { body.contains(it) }
         val otp = body.contains("رمز") || body.contains("کد تایید") || body.contains("کد تأیید")
         return official && money && !otp
