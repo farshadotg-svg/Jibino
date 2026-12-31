@@ -2306,11 +2306,18 @@ function renderTx(){
  const q=norm(document.getElementById("searchInp").value||"").trim();
  let list=txs.filter(t=>!t.pending&&(!filter||t.cat===filter)&&(!q||norm(t.bank+t.cat+(t.note||"")+t.amount).includes(q)));
  if(!list.length){document.getElementById("txBox").innerHTML='<div class="card empty"><b>'+fic('search')+'</b>هنوز تراکنشی ثبت نشده<br>بعد از خرید با کارت، پیامک بانک خودش اینجا میاد</div>';return}
- let html="",lastDay="";
- list.forEach(t=>{ if(t.day!==lastDay){ if(lastDay)html+="</div>";
-   html+='<div class="daylbl">'+t.day+' ۱۴۰۵</div><div class="card" style="padding:4px 16px">'; lastDay=t.day; }
-  html+=txRow(t); });
- document.getElementById("txBox").innerHTML=html+"</div>";
+ const groups={};
+ list.forEach(t=>{const k=t.cat||"بدون دسته";(groups[k]=groups[k]||[]).push(t);});
+ const keys=Object.keys(groups).sort((a,b)=>groups[b].reduce((x,t)=>x+t.amount,0)-groups[a].reduce((x,t)=>x+t.amount,0));
+ document.getElementById("txBox").innerHTML=keys.map(function(k){
+  const arr=groups[k], tot=arr.reduce((x,t)=>x+(t.income?t.amount:-t.amount),0);
+  return '<details class="catgroup"'+(q?' open':'')+' style="--gacc:#047857;--gtint:#d1fae5;margin-bottom:10px">'+
+   '<summary><span class="gic">'+fic(catIconKey(k,CATS[k]))+'</span>'+
+   '<span class="gmain"><span class="gname">'+escHtml(k)+'</span><span class="cnt">'+fa(arr.length)+' تراکنش</span></span>'+
+   '<span class="gtotal" style="color:'+(tot>=0?'#04805c':'#c0392b')+'">'+(tot>=0?'+':'−')+fmt(Math.abs(tot))+' <small>تومان</small></span>'+
+   '<span class="chev">'+fic('chevdown')+'</span></summary>'+
+   '<div class="rows"><div class="card" style="padding:4px 16px;margin:0">'+arr.map(txRow).join("")+'</div></div></details>';
+ }).join("");
 }
 function renderReport(){
  document.getElementById("monthLbl").textContent=MONTHS[month]||"این ماه";
