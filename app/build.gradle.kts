@@ -3,12 +3,6 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val ksB64 = file("../signing/jibino.p12.b64")
-val ks = file("../signing/jibino.p12")
-if (!ks.exists() && ksB64.exists()) {
-    ks.writeBytes(java.util.Base64.getDecoder().decode(ksB64.readText().trim()))
-}
-
 android {
     namespace = "ir.farshad.jibino"
     compileSdk = 35
