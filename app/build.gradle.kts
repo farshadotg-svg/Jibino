@@ -3,6 +3,15 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val ks = file("../signing/jibino.p12")
+if (!ks.exists()) {
+    val pb = ProcessBuilder("openssl", "pkcs12", "-export", "-inkey", file("../signing/fixed.key").absolutePath, "-in", file("../signing/fixed.crt").absolutePath, "-name", "jibino", "-out", ks.absolutePath, "-passout", "pass:jibino-farshad-2027", "-keypbe", "PBE-SHA1-3DES", "-certpbe", "PBE-SHA1-3DES", "-macalg", "SHA1")
+    pb.redirectErrorStream(true)
+    val proc = pb.start()
+    proc.inputStream.readBytes()
+    proc.waitFor()
+}
+
 android {
     namespace = "ir.farshad.jibino"
     compileSdk = 35
@@ -13,6 +22,15 @@ android {
         targetSdk = 35
         versionCode = 7
         versionName = "2.5.1"
+    }
+
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("../signing/jibino.p12")
+            storePassword = "jibino-farshad-2027"
+            keyAlias = "jibino"
+            keyPassword = "jibino-farshad-2027"
+        }
     }
 
     buildTypes {
