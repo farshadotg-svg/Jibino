@@ -21,15 +21,6 @@ android {
         versionName = "2.5.1"
     }
 
-    signingConfigs {
-        getByName("debug") {
-            storeFile = file("../signing/jibino.p12")
-            storePassword = "jibino-farshad-2027"
-            keyAlias = "jibino"
-            keyPassword = "jibino-farshad-2027"
-        }
-    }
-
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
