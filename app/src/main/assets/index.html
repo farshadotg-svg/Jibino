@@ -4359,7 +4359,7 @@ body.m1 .warnline,body.m1 .cf-warn,body.m1 .warnbox{background:rgba(8,32,56,.72)
         <div><div class="nm">پاک کردن همه اطلاعات</div><div class="ds">همه اطلاعات پاک می‌شه</div></div></div>
       <button class="danger" onclick="clearAllData()">پاک کردن همه و شروع از صفر</button>
     </div>
-    <div class="ver">Jibino • نسخه 2.5 • ساخته‌شده برای فرشاد</div>
+    <div class="ver">Jibino • پیش‌نمایش 87 • ساخته‌شده برای فرشاد</div>
   </section>
 </div>
 
@@ -5122,8 +5122,8 @@ function txPressEnd(){clearTimeout(txLongTimer);}
 function txRow(t,compact){
  const parts=String(t.cat||'بدون دسته').split(' › ');
  const title=(t.detail&&t.detail.what)||parts[parts.length-1]||'بدون دسته';
- const meta=[parts.length>1?parts.slice(0,-1).join(' › '):'',t.bank||'',(fa(t.day||'')+' '+((typeof JMONTHS!=='undefined'&&JMONTHS[(t.month||1)-1])||'')).trim(),txClock(t)||''].filter(Boolean).join(' • ');
- return '<div class="txsimple" role="button" tabindex="0" onclick="editCat('+t.id+')">'+
+ const meta=[parts.length>1?parts.slice(0,-1).join(' › '):'',t.bank||'',(fa(t.day||'')+' '+((typeof JMONTHS!=='undefined'&&JMONTHS[(t.month||1)-1])||'')+' '+fa(t.year||'')).trim(),txClock(t)||''].filter(Boolean).join(' • ');
+ return '<div class="txsimple" role="button" tabindex="0" onclick="openTxDetail('+t.id+')">'+
   '<span class="ts-ic">'+fic(catIconKey(title))+'</span>'+
   '<span class="ts-main"><b>'+escHtml(title)+'</b>'+(meta?'<small>'+escHtml(meta)+'</small>':'')+'</span>'+
   '<span class="ts-amt '+(t.income?'in':'out')+'" dir="ltr">'+(t.income?'+':'-')+fmt(t.amount)+' <small>تومان</small></span>'+
@@ -5179,7 +5179,7 @@ function renderHomeStage(){
  '<button type="button" class="n35-tile gold" style="--c:#f5c542" onclick="goTab(\'report\')"><span class="ic">'+fic('chart')+'</span><span class="lbl">هزینه این ماه</span>'+money(exp)+'<span class="sub'+(vs>0?' warn':'')+'">'+'<bdi dir="ltr">'+(vs>0?'+':'')+vs+'%</bdi> نسبت به ماه قبل</span></button></div>'+
  '<div class="n35-sec"><h3>تراکنش‌های اخیر</h3><button type="button" onclick="goTab(\'tx\')">مشاهده همه</button></div>'+
  '<div class="n35-rows">'+(recent.length?recent.map(function(t,i){const d=t.detail||{},_p=String(t.cat||'').split(' › '),g=_p.length>1?_p.slice(0,-1).join(' › '):(t.income?'درآمد':_p[0]||'');
-   return '<button type="button" class="n35-row" onclick="goTab(\'tx\')"><span class="ic" style="--c:'+cols[i%3]+'">'+fic(iconFor(g||t.cat))+'</span><span class="n35-tx"><b>'+escHtml(d.what||t.cat||t.note||'')+'</b><small>'+escHtml(g)+' • '+fa(t.day||'')+' '+JMONTHS[(t.month||jm)-1]+'</small></span><span class="amt"><span class="money" style="color:'+(t.income?'#34d399':'#fff')+'">'+(t.income?'+':'-')+fmt(t.amount)+'<small>تومان</small></span></span></button>'}).join(''):'<div class="n35-empty">تراکنشی نیست</div>')+'</div>'+
+   return '<button type="button" class="n35-row" onclick="openTxDetail('+t.id+')"><span class="ic" style="--c:'+cols[i%3]+'">'+fic(iconFor(g||t.cat))+'</span><span class="n35-tx"><b>'+escHtml(d.what||t.cat||t.note||'')+'</b><small>'+escHtml(g)+' • '+fa(t.day||'')+' '+JMONTHS[(t.month||jm)-1]+'</small></span><span class="amt"><span class="money" style="color:'+(t.income?'#2dd4bf':'#fb7185')+'">'+(t.income?'+':'-')+fmt(t.amount)+'<small>تومان</small></span></span></button>'}).join(''):'<div class="n35-empty">تراکنشی نیست</div>')+'</div>'+
  '<div class="n35-sec"><h3>سررسیدها</h3><button type="button" onclick="goTab(\'life\')">مشاهده همه</button></div>'+
  '<div class="n35-rows">'+(due.length?due.map(function(x,i){const c='#22d3ee';
    return '<button type="button" class="n35-row" onclick="goTab(\'life\')"><span class="ic" style="--c:'+c+'">'+fic('calendar')+'</span><span class="n35-tx"><b>'+escHtml(x.title)+'</b><small>'+escHtml(x.kind)+' • '+jLabel(x.j)+'</small></span><span class="amt"><span class="money">'+fmt(x.amount||0)+'<small>تومان</small></span><small>'+dueText(x.j)+'</small></span></button>'}).join(''):'<div class="n35-empty">سررسیدی نیست</div>')+'</div>'+
@@ -7069,313 +7069,6 @@ paintHeaderNight();
 setInterval(paintHeaderNight,60000);
 </script>
 
-<script>
-/* v23: دارایی، وام، یادآوری، بدهکاری و طلب */
-let life={assets:[],loans:[],reminders:[],debts:[]};
-try{const _life=JSON.parse(localStorage.getItem("jibinoLifeV1")||"null");if(_life)life=Object.assign(life,_life);}catch(e){}
-let lifeTab="assets", lifeEdit=null, lifeSeg={};
-function saveLife(){try{localStorage.setItem("jibinoLifeV1",JSON.stringify(life))}catch(e){} scheduleLifeNative();}
-function lifeId(){return Date.now()+Math.floor(Math.random()*1000)}
-function jToday(){try{const p={};new Intl.DateTimeFormat("fa-IR-u-nu-latn-ca-persian",{day:"numeric",month:"numeric",year:"numeric"}).formatToParts(new Date()).forEach(x=>p[x.type]=+x.value);return{y:p.year,m:p.month,d:p.day}}catch(e){return{y:1405,m:10,d:11}}}
-function jToDate(y,m,d){ /* جلالی به میلادی */
- const breaks=[-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];
- const div=(a,b)=>Math.floor(a/b),mod=(a,b)=>a-div(a,b)*b;let gy=y+621,leapJ=-14,jp=breaks[0],jump=0;
- for(let i=1;i<breaks.length;i++){const jm=breaks[i];jump=jm-jp;if(y<jm)break;leapJ+=div(jump,33)*8+div(mod(jump,33),4);jp=jm;}
- let n=y-jp;leapJ+=div(n,33)*8+div(mod(n,33)+3,4);if(mod(jump,33)===4&&jump-n===4)leapJ++;
- const leapG=div(gy,4)-div((div(gy,100)+1)*3,4)-150;
- const march=20+leapJ-leapG;
- const days=(m<=6?(m-1)*31:(m-7)*30+186)+d-1;
- const dt=new Date(gy,2,march,9,0,0,0);dt.setDate(dt.getDate()+days);return dt;
-}
-function jAddMonths(j,n){let m=j.m+n,y=j.y;while(m>12){m-=12;y++}while(m<1){m+=12;y--}return{y,m,d:Math.min(j.d,m<=6?31:(m===12?29:30))}}
-function jNextMonthly(day){const t=jToday();let c={y:t.y,m:t.m,d:Math.min(day,t.m<=6?31:(t.m===12?29:30))};if(jToDate(c.y,c.m,c.d)<new Date(new Date().setHours(0,0,0,0)))c=jAddMonths({y:t.y,m:t.m,d:day},1);return c}
-function jLabel(j){return j?fa(j.d)+" "+JMONTHS[j.m-1]+" "+fa(j.y):""}
-function daysLeft(j){if(!j)return 9999;const a=jToDate(j.y,j.m,j.d);a.setHours(0,0,0,0);const b=new Date();b.setHours(0,0,0,0);return Math.round((a-b)/86400000)}
-function dueText(j){const n=daysLeft(j);return n<0?fa(-n)+" روز گذشته":n===0?"امروز":n===1?"فردا":fa(n)+" روز دیگه"}
-function nextReminder(r){let j={y:r.y,m:r.m,d:r.d};const today=new Date();today.setHours(0,0,0,0);
- let guard=0;while(jToDate(j.y,j.m,j.d)<today&&guard++<500){if(r.repeat==="daily"){const dt=jToDate(j.y,j.m,j.d);dt.setDate(dt.getDate()+1);const p={};new Intl.DateTimeFormat("fa-IR-u-nu-latn-ca-persian",{day:"numeric",month:"numeric",year:"numeric"}).formatToParts(dt).forEach(x=>p[x.type]=+x.value);j={y:p.year,m:p.month,d:p.day}}
- else if(r.repeat==="weekly"){const dt=jToDate(j.y,j.m,j.d);dt.setDate(dt.getDate()+7);const p={};new Intl.DateTimeFormat("fa-IR-u-nu-latn-ca-persian",{day:"numeric",month:"numeric",year:"numeric"}).formatToParts(dt).forEach(x=>p[x.type]=+x.value);j={y:p.year,m:p.month,d:p.day}}
- else if(r.repeat==="monthly")j=jAddMonths(j,1);else if(r.repeat==="yearly")j={y:j.y+1,m:j.m,d:j.d};else break;}
- return j}
-function dueKey(j){return j?j.y+"-"+j.m+"-"+j.d:""}
-function loanDue(x){return x.nextDue&&x.nextDue.y?x.nextDue:jNextMonthly(x.dueDay)}
-function lifeUpcomingItems(){const out=[];
- life.loans.filter(x=>x.remaining>0).forEach(x=>{const j=loanDue(x);out.push({kind:"وام",actionKind:"loan",id:x.id,title:x.title,amount:x.installment,j,tab:"loans",remind:x.remind!==false,actionLabel:"پرداخت کردم",occurrence:"loan:"+x.id+":"+dueKey(j)})});
- life.reminders.filter(x=>!x.done).forEach(x=>{const j=nextReminder(x);out.push({kind:"یادآوری",actionKind:"reminder",id:x.id,title:x.title,amount:x.amount||0,j,tab:"reminders",remind:x.remind!==false,actionLabel:"انجام شد",occurrence:"reminder:"+x.id+":"+dueKey(j)})});
- life.debts.filter(x=>!x.settled&&x.y).forEach(x=>{const j={y:x.y,m:x.m,d:x.d};out.push({kind:x.kind==="debt"?"بدهکاری":"طلب",actionKind:x.kind==="debt"?"debt":"claim",id:x.id,title:x.person,amount:x.amount,j,tab:"debts",remind:x.remind!==false,actionLabel:x.kind==="debt"?"پرداخت کردم":"دریافت کردم",occurrence:(x.kind==="debt"?"debt:":"claim:")+x.id+":"+dueKey(j)})});
- return out.sort((a,b)=>daysLeft(a.j)-daysLeft(b.j));}
-function setLifeTab(t){lifeTab=t;renderLife();}
-const LIFE_META={assets:{add:"＋ افزودن دارایی",empty:"هنوز دارایی ثبت نکردی."},loans:{add:"＋ افزودن وام",empty:"هنوز وامی ثبت نکردی."},reminders:{add:"＋ افزودن یادآوری",empty:"هنوز یادآوری نداری."},debts:{add:"＋ افزودن بدهکاری یا طلب",empty:"بدهکاری و طلبی ثبت نشده."}};
-const LIFE_ICONS={gold:'<circle cx="12" cy="12" r="8"/><path d="M12 7v10M9.5 9.5h3.2a1.8 1.8 0 0 1 0 3.6H9.8a1.8 1.8 0 0 0 0 3.6h3.4"/>',
-cash:'<rect x="3" y="7" width="18" height="11" rx="2"/><circle cx="12" cy="12.5" r="2.8"/>',
-asset:'<path d="M12 3 4 8l8 5 8-5-8-5Z"/><path d="m4 13 8 5 8-5"/>',
-loan:'<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10.5h18M7 15.5h4"/>',
-bell:'<path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 3h-15L6 16Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>',
-coin:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/>',
-fx:'<rect x="3" y="7" width="18" height="11" rx="2"/><path d="M7 12h.01M17 12h.01"/><circle cx="12" cy="12.5" r="2.4"/>',
-car:'<path d="M4 16l1.6-5A2 2 0 0 1 7.5 9.5h9A2 2 0 0 1 18.4 11L20 16"/><path d="M3 16h18v3h-2.5M3 19h2.5"/><circle cx="7.5" cy="18" r="1.6"/><circle cx="16.5" cy="18" r="1.6"/>',
-home:'<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/>',
-debt:'<path d="M8 7h11m0 0-3.5-3.5M19 7l-3.5 3.5"/><path d="M16 17H5m0 0 3.5-3.5M5 17l3.5 3.5"/>'};
-function lifeIcon(k,cls){return '<span class="life-ic '+(cls||"")+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+LIFE_ICONS[k]+'</svg></span>'}
-function remindBtn(tab,x){const on=x.remind!==false;return '<button type="button" class="remindbtn'+(on?' on':'')+'" aria-label="'+(on?'یادآوری روشنه؛ خاموش کن':'یادآوری خاموشه؛ روشن کن')+'" title="'+(on?'یادآوری روشنه':'یادآوری خاموشه')+'" onclick="toggleRemind(\''+tab+'\','+x.id+')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 3h-15L6 16Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>'+(on?'':'<path d="m4 4 16 16"/>')+'</svg></button>'}
-function toggleRemind(tab,id){const x=life[tab].find(v=>v.id===id);if(!x)return;x.remind=x.remind===false;saveLife();renderLife();toast(x.remind?'یادآوری روشن شد':'یادآوری خاموش شد')}
-function lifeActions(tab,id,extra){return '<span class="life-actions">'+(extra||"")+
- '<button class="rowact edit" aria-label="ویرایش" onclick="openLifeForm(\''+tab+'\','+id+')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3.5a2.1 2.1 0 0 1 3 3L8 18.5 3.5 20 5 15.5 17 3.5Z"/></svg></button>'+
- '<button class="rowact del" aria-label="حذف" onclick="deleteLifeItem(\''+tab+'\','+id+')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button></span>'}
-function renderLife(){
- const total=life.assets.reduce((a,x)=>a+(+x.value||0),0);
- const debt=life.debts.filter(x=>!x.settled&&x.kind==="debt").reduce((a,x)=>a+x.amount,0);
- const claim=life.debts.filter(x=>!x.settled&&x.kind==="claim").reduce((a,x)=>a+x.amount,0);
- const loanRem=life.loans.reduce((a,x)=>a+x.installment*x.remaining,0);
- const net=total+claim-debt-loanRem;
- const el=document.getElementById("lifeTotal");if(el)el.innerHTML=(net<0?"-":"")+fmt(net)+' <small>تومان</small>';
- const alloc=document.getElementById("lifeAlloc"),legend=document.getElementById("lifeAllocLegend");
- if(alloc){const _ac={gold:"#f2c94c",coin:"#f5c542",fx:"#7ee2b8",cash:"#5eead4",car:"#67e8f9",home:"#a7c7ff",other:"#c4b5fd"};const parts=Object.keys(ASSET_TYPES).map(k=>[ASSET_TYPES[k].name,_ac[k],life.assets.filter(x=>assetTypeOf(x)===k).reduce((a,x)=>a+(+x.value||0),0)]).filter(x=>x[2]>0);
-  alloc.innerHTML=parts.map(x=>'<i style="background:'+x[1]+';width:'+(total?x[2]/total*100:0)+'%"></i>').join("");
-  legend.innerHTML=parts.map(x=>'<span><i style="background:'+x[1]+'"></i>'+x[0]+' <bdi dir="ltr">'+fa(total?Math.round(x[2]/total*100):0)+'%</bdi></span>').join("");}
- const hs=document.getElementById("lifeHeroSub");
- if(hs)hs.innerHTML='<span class="lh-chip">دارایی<b>'+fmt(total)+'</b></span><span class="lh-chip">طلب<b>'+fmt(claim)+'</b></span><span class="lh-chip">بدهی و قسط<b>'+fmt(debt+loanRem)+'</b></span>';
- document.querySelectorAll("[data-life]").forEach(b=>b.classList.toggle("on",b.dataset.life===lifeTab));
- const body=document.getElementById("lifeBody");if(!body)return;if(!LIFE_META[lifeTab])lifeTab="assets";
- let html=lifeNotifSampleHtml()+'<button class="life-add" onclick="openLifeForm(\''+lifeTab+'\')">'+LIFE_META[lifeTab].add+'</button>';
- const rows=[];
- if(lifeTab==="assets"){
-  const gold=life.assets.filter(x=>x.type==="gold").reduce((a,x)=>a+(+x.value||0),0);
-  life.assets.forEach(x=>{const profit=x.buy?x.value-x.buy:0;
-   const _det=assetDetail(x);
-   rows.push('<div class="life-row">'+lifeIcon(ASSET_TYPES[assetTypeOf(x)].icon,assetTypeOf(x)==="gold"||assetTypeOf(x)==="coin"?"gold":"")+
-   '<div class="life-main"><b>'+escHtml(x.title||ASSET_TYPES[assetTypeOf(x)].name)+'</b>'+(_det?'<span>'+_det+'</span>':'')+(x.buy?'<span>خرید '+fmt(x.buy)+' تومان • '+(profit>=0?'سود ':'ضرر ')+fmt(Math.abs(profit))+' تومان</span>':'')+'</div>'+
-   '<div class="life-amt"><b>'+fmt(x.value)+'</b><span>تومان</span></div>'+lifeActions("assets",x.id)+'</div>')});
- }else if(lifeTab==="loans"){
-  const rem=life.loans.reduce((a,x)=>a+x.installment*x.remaining,0);
-  html+='<div class="life-sum"><div><span>مانده قسط‌ها</span><b>'+fmt(rem)+'</b></div><div><span>وام فعال</span><b>'+fa(life.loans.filter(x=>x.remaining>0).length)+'</b></div></div>';
-  life.loans.forEach(x=>{const j=loanDue(x);
-   rows.push('<div class="life-row">'+lifeIcon("loan","blue")+'<div class="life-main"><b>'+escHtml(x.title)+'</b><span>'+(x.remaining>0?"سررسید "+jLabel(j)+" • "+dueText(j)+" • "+fa(x.remaining)+" قسط مونده":"تموم شده")+'</span></div>'+
-   '<div class="life-amt"><b>'+fmt(x.installment)+'</b><span>تومان / قسط</span></div>'+
-   lifeActions("loans",x.id,remindBtn("loans",x)+(x.remaining>0?'<button aria-label="قسط پرداخت شد" onclick="payLoan('+x.id+')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg></button>':""))+'</div>')});
- }else if(lifeTab==="reminders"){
-  const rep={none:"یک‌بار",daily:"هر روز",weekly:"هر هفته",monthly:"هر ماه",yearly:"هر سال"};
-  [...life.reminders].sort((a,b)=>daysLeft(nextReminder(a))-daysLeft(nextReminder(b))).forEach(x=>{const j=nextReminder(x);
-   rows.push('<div class="life-row">'+lifeIcon("bell","peach")+'<div class="life-main"><b>'+escHtml(x.title)+'</b><span>'+jLabel(j)+" • "+dueText(j)+" • "+rep[x.repeat||"none"]+'</span></div>'+
-   (x.amount?'<div class="life-amt"><b>'+fmt(x.amount)+'</b><span>تومان</span></div>':"")+lifeActions("reminders",x.id,remindBtn("reminders",x)+'<button aria-label="انجام شد" onclick="completeReminder('+x.id+')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg></button>')+'</div>')});
- }else{
-  html+='<div class="life-sum"><div><span>طلب من</span><b>'+fmt(claim)+'</b></div><div><span>بدهکاری من</span><b>'+fmt(debt)+'</b></div></div>';
-  life.debts.forEach(x=>rows.push('<div class="life-row" style="'+(x.settled?"opacity:.55":"")+'">'+lifeIcon("debt",x.kind==="claim"?"":"peach")+
-   '<div class="life-main"><b>'+escHtml(x.person)+'</b><span>'+(x.kind==="claim"?"طلب من":"بدهکاری من")+(x.y?" • "+jLabel(x)+" • "+dueText(x):"")+(x.settled?" • تسویه شد":"")+'</span></div>'+
-   '<div class="life-amt"><b>'+fmt(x.amount)+'</b><span>تومان</span></div>'+
-   lifeActions("debts",x.id,remindBtn("debts",x)+'<button aria-label="تسویه" onclick="toggleSettle('+x.id+')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg></button>')+'</div>'));
- }
- html+='<div class="card" style="padding-top:4px;padding-bottom:4px">'+(rows.length?rows.join(""):'<div class="life-empty">'+LIFE_META[lifeTab].empty+'</div>')+'</div>';
- body.innerHTML=html;
- const up=document.getElementById("lifeUpcoming");
- if(up){const items=lifeUpcomingItems().slice(0,3);
-  up.innerHTML=items.length?'<h2 class="sec">سررسیدهای نزدیک</h2><div class="card upcoming" style="padding-top:4px;padding-bottom:4px">'+items.map(x=>
-   '<div class="life-row" onclick="lifeTab=\''+x.tab+'\';goTab(\'life\')" style="cursor:pointer">'+lifeIcon(x.tab==="loans"?"loan":x.tab==="debts"?"debt":"bell",x.tab==="reminders"?"peach":x.tab==="loans"?"blue":"")+
-   '<div class="life-main"><b>'+escHtml(x.title)+'</b><span>'+x.kind+" • "+jLabel(x.j)+" • "+dueText(x.j)+'</span></div>'+
-   (x.amount?'<div class="life-amt"><b>'+fmt(x.amount)+'</b><span>تومان</span></div>':"")+'</div>').join("")+'</div>':"";}
-}
-
-const ASSET_TYPES={
- gold:{name:"طلای آب‌شده",icon:"gold",fields:[["lfGrams","وزن (گرم)","grams","مثلاً 28.75","decimal"],["lfFineness","عیار","fineness","مثلاً 748","numeric"]]},
- coin:{name:"سکه",icon:"coin",fields:[["lfCount","تعداد (سکه)","count","مثلاً 2","numeric"],["lfCoinType","نوع سکه","coinType","مثلاً امامی",""]]},
- fx:{name:"دلار و ارز",icon:"fx",fields:[["lfFxAmount","مقدار","fxAmount","مثلاً 1,000","numeric"],["lfFxType","نوع ارز","fxType","مثلاً دلار آمریکا",""]]},
- cash:{name:"پول نقد",icon:"cash",fields:[["lfWhere","کجاست؟","where","مثلاً خونه",""]]},
- car:{name:"ماشین",icon:"car",fields:[["lfModel","مدل","model","مثلاً تارا دستی",""],["lfYear","سال","year","مثلاً 1403","numeric"]]},
- home:{name:"خانه و زمین",icon:"home",fields:[["lfArea","متراژ (متر)","area","مثلاً 120","numeric"],["lfPlace","کجاست؟","place","مثلاً فردیس",""]]},
- other:{name:"سایر",icon:"asset",fields:[["lfTitle","نام دلخواه","title","مثلاً ساعت",""],["lfNote","توضیح","note","",""]]}
-};
-function assetTypeOf(x){return ASSET_TYPES[x&&x.type]?x.type:"other"}
-function assetFieldsHtml(type,x){x=x||{};const t=ASSET_TYPES[type]||ASSET_TYPES.other;
- const one=f=>'<div>'+fld(f[0],f[1],x[f[2]]==null?"":x[f[2]],f[3],f[4])+'</div>';
- return t.fields.length>1?'<div class="asset-two">'+t.fields.map(one).join("")+'</div>':t.fields.map(one).join("");}
-function renderAssetFields(){const box=document.getElementById("assetFields");if(!box)return;
- const x=window.__assetEdit&&assetTypeOf(window.__assetEdit)===lifeSeg.assetType?window.__assetEdit:{};
- box.innerHTML=assetFieldsHtml(lifeSeg.assetType,x);}
-function assetDetail(x){const t=ASSET_TYPES[assetTypeOf(x)];const parts=[];
- t.fields.forEach(f=>{if(f[2]==="title")return;const v=x[f[2]];if(v==null||v==="")return;
-  parts.push(f[1].replace(/\s*\(.*\)$/,"")+": "+(typeof v==="number"?v.toLocaleString("en-US",{maximumFractionDigits:3}):escHtml(v)));});
- return parts.join(" • ");}
-function segHtml(key,opts,cur){lifeSeg[key]=cur;return '<div class="seg" id="seg-'+key+'">'+opts.map(o=>'<button type="button" data-v="'+o[0]+'" class="'+(o[0]===cur?"on":"")+'" onclick="setSeg(\''+key+'\',\''+o[0]+'\')">'+o[1]+'</button>').join("")+'</div>'}
-function setSeg(key,v){lifeSeg[key]=v;document.querySelectorAll("#seg-"+key+" button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
- if(key==="assetType"){document.querySelectorAll("#seg-assetType button").forEach(b=>{b.textContent=(b.dataset.v===v?"✓ ":"")+ASSET_TYPES[b.dataset.v].name});renderAssetFields();}}
-function fld(id,label,val,ph,mode){return '<label>'+label+'</label><input id="'+id+'" value="'+escHtml(val==null?"":val)+'" placeholder="'+(ph||"")+'" '+(mode?'inputmode="'+mode+'" class="ltr"':"")+'>'}
-function dateFields(j){j=j||jToday();return '<label>تاریخ (روز / ماه / سال)</label><div class="date3"><input id="lfD" inputmode="numeric" value="'+fa(j.d)+'"><input id="lfM" inputmode="numeric" value="'+fa(j.m)+'" placeholder="ماه"><input id="lfY" inputmode="numeric" value="'+fa(j.y)+'"></div>'}
-function openLifeForm(tab,id){
- lifeTab=tab;lifeEdit=id?life[tab].find(x=>x.id===id):null;const x=lifeEdit||{};
- const titles={assets:"دارایی",loans:"وام",reminders:"یادآوری",debts:"بدهکاری و طلب"};
- document.getElementById("lifeModalTitle").textContent=(id?"ویرایش ":"افزودن ")+titles[tab];
- let h="";
- if(tab==="assets"){
-  window.__assetEdit=lifeEdit||null;const at=assetTypeOf(x.type?x:{type:"gold"});lifeSeg.assetType=at;
-  h+='<label>نوع دارایی</label><div class="asset-types" id="seg-assetType">'+Object.keys(ASSET_TYPES).map(k=>'<button type="button" data-v="'+k+'" class="'+(k===at?"on":"")+'" onclick="setSeg(\'assetType\',\''+k+'\')">'+(k===at?"✓ ":"")+ASSET_TYPES[k].name+'</button>').join("")+'</div>';
-  h+='<div id="assetFields">'+assetFieldsHtml(at,x)+'</div>';
-  h+='<div class="asset-two"><div>'+fld("lfBuy","مبلغ خرید (تومان)",x.buy?fmt(x.buy):"","","numeric")+'</div><div>'+fld("lfValue","ارزش الان (تومان)",x.value?fmt(x.value):"","","numeric")+'</div></div>';
- }else if(tab==="loans"){
-  h+=fld("lfTitle","اسم وام",x.title||"","مثلاً وام ازدواج");
-  h+=fld("lfTotal","مبلغ وام (تومان)",x.total?fmt(x.total):"","","numeric");
-  h+=fld("lfInst","مبلغ هر قسط (تومان)",x.installment?fmt(x.installment):"","","numeric");
-  h+=fld("lfDueDay","روز سررسید هر ماه",x.dueDay||"","مثلاً 23","numeric");
-  h+=fld("lfRemaining","چند قسط مونده؟",x.remaining==null?"":x.remaining,"","numeric");
- }else if(tab==="reminders"){
-  h+=fld("lfTitle","یادآوری چی؟",x.title||"","مثلاً تعویض روغن ماشین");
-  h+=dateFields(x.y?x:null);
-  h+='<label>تکرار</label>'+segHtml("repeat",[["none","یک‌بار"],["daily","روزانه"],["weekly","هفتگی"],["monthly","ماهانه"],["yearly","سالانه"]],x.repeat||"none");
-  h+=fld("lfAmount","مبلغ (اگه داره، تومان)",x.amount?fmt(x.amount):"","","numeric");
- }else{
-  h+=segHtml("debtKind",[["debt","بدهکارم"],["claim","طلبکارم"]],x.kind||"debt");
-  h+=fld("lfTitle","اسم شخص",x.person||"","");
-  h+=fld("lfAmount","مبلغ (تومان)",x.amount?fmt(x.amount):"","","numeric");
-  h+=dateFields(x.y?x:null);
- }
- if(tab!=="assets")h+='<div class="remindrow"><div><b>سررسیدش یادآوری کنم؟</b><span>شب قبل و صبح سررسید اعلان میاد</span></div><div class="switch'+(x.remind!==false?" on":"")+'" id="lfRemind" role="switch" aria-checked="'+(x.remind!==false)+'" onclick="this.classList.toggle(\'on\');this.setAttribute(\'aria-checked\',this.classList.contains(\'on\'))"><i></i></div></div>';
- document.getElementById("lifeForm").innerHTML=h;
- document.getElementById("lifeModal").classList.add("on");
-}
-function lifeNum(id){const e=document.getElementById(id);return e?+fa(e.value).replace(/[^0-9.]/g,"")||0:0}
-function lifeVal(id){const e=document.getElementById(id);return e?e.value.trim():""}
-function saveLifeItem(){
- const tab=lifeTab,x=lifeEdit||{id:lifeId()};
- if(tab==="assets"){x.type=lifeSeg.assetType;const at=ASSET_TYPES[x.type]||ASSET_TYPES.other;
-  at.fields.forEach(f=>{const el=document.getElementById(f[0]);if(!el)return;
-   x[f[2]]=(f[4]==="numeric"||f[4]==="decimal")?lifeNum(f[0]):lifeVal(f[0]);});
-  if(x.type!=="other")x.title=at.name;else x.title=lifeVal("lfTitle")||"سایر";
-  x.buy=lifeNum("lfBuy");x.value=lifeNum("lfValue");
-  if(!x.value){toast("ارزش الان رو وارد کن");return}}
- else if(tab==="loans"){x.title=lifeVal("lfTitle")||"وام";x.total=lifeNum("lfTotal");x.installment=lifeNum("lfInst");
-  const _oldDueDay=x.dueDay;x.dueDay=Math.min(31,Math.max(1,lifeNum("lfDueDay")||1));x.remaining=lifeNum("lfRemaining");
-  if(!lifeEdit||_oldDueDay!==x.dueDay||!x.nextDue)x.nextDue=jNextMonthly(x.dueDay);
-  if(!x.installment){toast("مبلغ قسط رو وارد کن");return}}
- else if(tab==="reminders"){x.title=lifeVal("lfTitle");x.d=lifeNum("lfD");x.m=lifeNum("lfM");x.y=lifeNum("lfY");
-  x.repeat=lifeSeg.repeat;x.amount=lifeNum("lfAmount");
-  if(!x.title||!x.d||x.m<1||x.m>12||!x.y){toast("اسم و تاریخ رو کامل وارد کن");return}}
- else{x.kind=lifeSeg.debtKind;x.person=lifeVal("lfTitle");x.amount=lifeNum("lfAmount");
-  x.d=lifeNum("lfD");x.m=lifeNum("lfM");x.y=lifeNum("lfY");if(x.settled==null)x.settled=false;
-  if(!x.person||!x.amount){toast("اسم و مبلغ رو وارد کن");return}}
- if(tab!=="assets"){const _r=document.getElementById('lfRemind');x.remind=_r?_r.classList.contains('on'):true;}
- if(!lifeEdit)life[tab].push(x);
- saveLife();renderLife();document.getElementById("lifeModal").classList.remove("on");toast("ثبت شد");
-}
-function deleteLifeItem(tab,id){const item=life[tab].find(x=>x.id===id);const name=item?(item.title||item.person||"این مورد"):"این مورد";askConfirm("«"+name+"» حذف بشه؟","","آره، حذف کن",function(){const idx=life[tab].findIndex(x=>x.id===id);life[tab]=life[tab].filter(x=>x.id!==id);saveLife();renderLife();toastUndo("حذف شد",function(){life[tab].splice(Math.min(idx,life[tab].length),0,item);saveLife();renderLife();toast("برگشت")})})}
-function advanceReminderDate(x,j){
- if(x.repeat==="daily"||x.repeat==="weekly"){const dt=jToDate(j.y,j.m,j.d);dt.setDate(dt.getDate()+(x.repeat==="daily"?1:7));const p={};new Intl.DateTimeFormat("fa-IR-u-nu-latn-ca-persian",{day:"numeric",month:"numeric",year:"numeric"}).formatToParts(dt).forEach(v=>p[v.type]=+v.value);return{y:p.year,m:p.month,d:p.day}}
- if(x.repeat==="monthly")return jAddMonths(j,1);
- if(x.repeat==="yearly")return{y:j.y+1,m:j.m,d:j.d};
- return null;
-}
-function payLoan(id,occurrence){
- const x=life.loans.find(v=>v.id===id);if(!x||x.remaining<=0)return false;
- const due=loanDue(x),key="loan:"+x.id+":"+dueKey(due);
- if(x.lastPaidDue===key||(occurrence&&occurrence!==key))return false;
- x.lastPaidDue=key;x.remaining--;x.nextDue=x.remaining>0?jAddMonths(due,1):null;
- saveLife();renderLife();toast(x.remaining?"قسط ثبت شد؛ "+fa(x.remaining)+" قسط مونده":"وام تموم شد");return true;
-}
-function completeReminder(id,occurrence){
- const x=life.reminders.find(v=>v.id===id);if(!x||x.done)return false;
- const due=nextReminder(x),key="reminder:"+x.id+":"+dueKey(due);
- if(x.lastDoneDue===key||(occurrence&&occurrence!==key))return false;
- x.lastDoneDue=key;const next=advanceReminderDate(x,due);
- if(next){x.y=next.y;x.m=next.m;x.d=next.d}else x.done=true;
- saveLife();renderLife();toast(next?"انجام شد؛ یادآوری بعدی "+jLabel(next):"یادآوری انجام شد");return true;
-}
-function settleDebt(id,occurrence){
- const x=life.debts.find(v=>v.id===id);if(!x||x.settled)return false;
- const key=(x.kind==="debt"?"debt:":"claim:")+x.id+":"+(x.y?dueKey(x):"");
- if(occurrence&&occurrence!==key)return false;
- x.settled=true;x.settledDue=key;saveLife();renderLife();toast(x.kind==="debt"?"بدهکاری پرداخت شد":"طلب دریافت شد");return true;
-}
-function toggleSettle(id){const x=life.debts.find(v=>v.id===id);if(x){x.settled=!x.settled;if(!x.settled)delete x.settledDue;saveLife();renderLife();toast(x.settled?"تسویه شد":"برگشت به تسویه‌نشده")}}
-function handleLifeNotificationAction(action,payload){
- if(!payload)return false;
- if(action==="snooze"){
-  try{localStorage.setItem("jibinoLifeSnooze:"+payload.occurrence,String(Date.now()+2*60*60*1000))}catch(e){}
-  toast("2 ساعت دیگه دوباره یادآوری می‌کنم");renderLife();return true;
- }
- if(action!=="complete")return false;
- if(payload.actionKind==="loan")return payLoan(payload.id,payload.occurrence);
- if(payload.actionKind==="reminder")return completeReminder(payload.id,payload.occurrence);
- if(payload.actionKind==="debt"||payload.actionKind==="claim")return settleDebt(payload.id,payload.occurrence);
- return false;
-}
-function lifeNotifDescriptor(item,depth){
- depth=depth||0;
- const due=jToDate(item.j.y,item.j.m,item.j.d);due.setHours(9,0,0,0);
- const label=(item.actionKind==="loan"?"سررسید قسط ":item.actionKind==="debt"?"سررسید بدهکاری ":item.actionKind==="claim"?"سررسید طلب ":"سررسید ")+item.title+(item.amount?" • "+fmt(item.amount)+" تومان":"");
- const base={occurrence:item.occurrence,actionKind:item.actionKind,id:item.id,title:item.title,label,dateLabel:jLabel(item.j),dueMs:due.getTime(),actionLabel:item.actionLabel};
- let next=null;
- if(depth<12){
-  if(item.actionKind==="loan"){const x=life.loans.find(v=>v.id===item.id);const rem=(item.remainingAtDue==null?(x?x.remaining:0):item.remainingAtDue);
-   if(x&&rem>1){const nj=jAddMonths(item.j,1);next=lifeNotifDescriptor(Object.assign({},item,{j:nj,occurrence:"loan:"+x.id+":"+dueKey(nj),remainingAtDue:rem-1}),depth+1);}}
-  else if(item.actionKind==="reminder"){const x=life.reminders.find(v=>v.id===item.id);const nj=x?advanceReminderDate(x,item.j):null;
-   if(x&&nj)next=lifeNotifDescriptor(Object.assign({},item,{j:nj,occurrence:"reminder:"+x.id+":"+dueKey(nj)}),depth+1);}
- }
- const night=new Date(due);night.setDate(night.getDate()-1);night.setHours(21,0,0,0);
- const alarms=[
-  Object.assign({},base,{alarmId:item.occurrence+"-night",whenMs:night.getTime(),next}),
-  Object.assign({},base,{alarmId:item.occurrence+"-morning",whenMs:due.getTime(),next})
- ];
- alarms.forEach(a=>a.alarmIds=alarms.map(v=>v.alarmId));
- return Object.assign({},base,{alarms,next});
-}
-function lifeNotifPayloads(){
- return lifeUpcomingItems().filter(x=>x.remind).slice(0,30)
-  .flatMap(x=>lifeNotifDescriptor(x).alarms)
-  .filter(a=>a.whenMs>Date.now());
-}
-function scheduleLifeNative(){
- try{
-  if(window.JibinoNative&&JibinoNative.syncLifeReminders){JibinoNative.syncLifeReminders(JSON.stringify(lifeNotifPayloads()));return;}
-  if(!(window.JibinoNative&&JibinoNative.scheduleReminder))return;
-  lifeNotifPayloads().forEach(a=>JibinoNative.scheduleReminder(a.alarmId,a.whenMs,"Jibino — سررسید",a.label+" • "+a.dateLabel));
- }catch(e){}
-}
-function drainNativeLifeActions(){
- try{
-  if(!(window.JibinoNative&&JibinoNative.peekNativeActions))return;
-  const actions=JSON.parse(JibinoNative.peekNativeActions()||"[]");
-  if(!actions.length)return;
-  actions.forEach(a=>handleLifeNotificationAction(a.action,a.payload));
-  if(JibinoNative.ackNativeActions)JibinoNative.ackNativeActions(JSON.stringify(actions.map(a=>a.actionId)));
-  saveLife();renderLife();
- }catch(e){}
-}
-window.__jibinoNativeActions=drainNativeLifeActions;
-window.__jibinoOpenLife=function(){try{goTab("life")}catch(e){}};
-document.addEventListener("visibilitychange",function(){if(!document.hidden)drainNativeLifeActions()});
-window.addEventListener("focus",drainNativeLifeActions);
-function lifeNotifSampleHtml(){
- try{if(localStorage.getItem("jibinoPreviewNotifV69")!=="1"&&localStorage.getItem("jibinoPreviewNotifV68")!=="1")return "";}catch(e){return ""}
- const items=lifeUpcomingItems().filter(x=>x.remind);
- const chosen=[];["loan","debt","claim","reminder"].forEach(k=>{const x=items.find(v=>v.actionKind===k);if(x&&chosen.length<3)chosen.push(x)});
- if(!chosen.length)return "";
- return '<section class="notif-sample" aria-label="نمونه اعلان‌ها"><h3>نمونه اعلان گوشی</h3><p>نمونه است؛ دکمه‌ها روی همین داده نمونه کار می‌کنند و در برنامه نصب‌شده از پنجره اعلان گوشی عمل می‌کنند.</p>'+
-  chosen.map(x=>{
-   const d=lifeNotifDescriptor(x),rel=daysLeft(x.j)===1?"فردا سررسیده":daysLeft(x.j)===0?"امروز سررسیده":daysLeft(x.j)<0?"سررسید گذشته":"سررسید نزدیک";
-   let snooze="";try{const until=+localStorage.getItem("jibinoLifeSnooze:"+x.occurrence)||0;if(until>Date.now())snooze="یادآوری دوباره: "+new Date(until).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}catch(e){}
-   const payload=escHtml(JSON.stringify({actionKind:x.actionKind,id:x.id,occurrence:x.occurrence}));
-   return '<div class="phone-notif"><div class="pn-top"><span class="pn-ic">ج</span><b>Jibino</b><span class="pn-when">الان</span></div>'+
-    '<h4>'+rel+'</h4><div class="pn-body">'+escHtml(d.label)+' • '+escHtml(d.dateLabel)+'</div>'+
-    '<div class="pn-actions"><button type="button" onclick="handleLifeNotificationAction(\'complete\',JSON.parse(this.dataset.p))" data-p="'+payload+'">'+escHtml(x.actionLabel)+'</button>'+
-    '<button type="button" onclick="handleLifeNotificationAction(\'snooze\',JSON.parse(this.dataset.p))" data-p="'+payload+'">بعداً یادآوری کن</button></div>'+
-    (snooze?'<div class="pn-status">'+snooze+'</div>':"")+'</div>';
-  }).join("")+'</section>';
-}
-function checkLifeDue(){
- drainNativeLifeActions();
- const due=lifeUpcomingItems().filter(x=>x.remind&&daysLeft(x.j)<=1);
- if(!due.length)return;
- const key="jibinoLifeDue"+new Date().toDateString();
- try{if(localStorage.getItem(key))return;localStorage.setItem(key,"1")}catch(e){}
- due.forEach(function(x,i){
-  setTimeout(function(){toast((daysLeft(x.j)===1?"فردا سررسیده: ":daysLeft(x.j)<0?"سررسید گذشته: ":"امروز سررسیده: ")+x.title+(x.amount?" • "+fmt(x.amount)+" تومان":""))},i*2600);
-  try{
-   const payload=lifeNotifDescriptor(x).alarms[1];
-   if(window.JibinoNative&&JibinoNative.notifyLife)JibinoNative.notifyLife(JSON.stringify(payload));
-   else if(window.JibinoNative&&JibinoNative.notify)JibinoNative.notify("Jibino — سررسید",x.title+(x.amount?" • "+fmt(x.amount)+" تومان":""));
-  }catch(e){}
- });
-}
-document.addEventListener("DOMContentLoaded",function(){renderLife();scheduleLifeNative();setTimeout(function(){renderLife();checkLifeDue()},700)});
-</script>
 
 <script>
 /* ===== v26c: پروفایل خانواده ===== */
@@ -7454,7 +7147,7 @@ function paintProfile(){
   '<div class="n35-sec"><h3>ثبت‌های اخیر</h3></div><div class="n35-rows">'+
   (recent.length?recent.map(function(t,i){const d=t.detail||{},g=String(t.cat||'').split(' › ')[1]||'',k=t.kind||(t.income?'income':'expense');
    const amtTxt=t.kind==='note'?'':('<span class="amt"><span class="money">'+(t.income?'+':t.ledger?'':'-')+fmt(t.amount)+'<small>تومان</small></span></span>');
-   return '<div class="n35-row" style="cursor:default"><span class="ic" style="--c:'+cols[i%3]+'">'+fic(iconFor(g))+'</span><span class="n35-tx"><b>'+escHtml(d.what||d.note||t.cat||'')+' <span class="kind-tag">'+KIND_LBL[k]+'</span></b><small>'+escHtml(g)+' • '+fa(t.day||'')+' '+JMONTHS[(t.month||jm)-1]+(t.bank?' • '+escHtml(t.bank):'')+'</small></span>'+amtTxt+
+   return '<div class="n35-row" role="button" tabindex="0" onclick="openTxDetail('+t.id+')"><span class="ic" style="--c:'+cols[i%3]+'">'+fic(iconFor(g))+'</span><span class="n35-tx"><b>'+escHtml(d.what||d.note||t.cat||'')+' <span class="kind-tag">'+(KIND_LBL[k]||'ثبت')+'</span></b><small>'+escHtml(t.cat||g)+' • '+(t.bank?escHtml(t.bank)+' • ':'')+fa(t.day||'')+' '+JMONTHS[(t.month||jm)-1]+' '+fa(t.year||'')+(txClock(t)?' • ساعت '+escHtml(txClock(t)):'')+'</small></span>'+amtTxt+
    '<span class="rowacts"><button type="button" class="rowact edit" title="ویرایش" aria-label="ویرایش" onclick="editProfileEntry('+t.id+')">'+PENCIL_SVG+'</button><button type="button" class="rowact del" title="حذف" aria-label="حذف" onclick="deleteTx('+t.id+');setTimeout(paintProfile,50)">'+TRASH_SVG+'</button></span></div>'}).join(''):'<div class="n35-empty">ثبتی نیست</div>')+'</div>'+
   '<div class="prof-editor" id="profEditor" hidden><h4>ویرایش و شخصی‌سازی '+escHtml(r.name)+'</h4>'+
   '<label>اسم پروفایل</label><input type="text" id="profEditName" value="'+escHtml(r.name)+'">'+
@@ -8204,5 +7897,166 @@ body.m1 .txcoin img{-webkit-pointer-events:none}
  };
 })();
 </script>
+<style id="v87-card-snap">
+/* v87: کارت خانه کامل داخل قاب + اسنپ روی نزدیک‌ترین کارت بعد از رها کردن */
+body.m1 .home-carousel{gap:0!important;margin:0!important;width:100%!important;padding:2px 0 8px!important;scroll-snap-type:x mandatory!important;scroll-padding-inline:0!important;scroll-behavior:auto!important}
+body.m1 .home-slide{flex:0 0 100%!important;width:100%!important;box-sizing:border-box!important;padding:0!important;scroll-snap-align:center!important;scroll-snap-stop:normal!important}
+body.m1 .home-slide .flipwrap,body.m1 .home-slide .flipinner{width:100%!important;box-sizing:border-box!important}
+body.m1 .home-slide .bc47{width:100%!important;box-sizing:border-box!important;overflow:hidden!important}
+body.m1 .home-slide .bc-bal{max-width:calc(100% - 8px)!important;white-space:nowrap!important}
+body.m1 .home-slide .bc47,body.m1 .home-slide .flipback{box-shadow:none!important}
+body.m1 .home-carousel{padding-bottom:0!important}
+body.m1 #homeFlip{margin:0 0 10px!important}
+body.m1 .home-card-dots{margin:6px auto 0!important}
+body.m1 .home-slide .bc-bal{display:flex!important;align-items:baseline!important;gap:6px!important;direction:rtl!important;right:20px!important;bottom:20px!important;line-height:1.4!important;overflow:visible!important}
+body.m1 .home-slide .bc-bal small{display:inline-block!important;margin:0!important;line-height:1.4!important}
+/* فاصله امن بالا/پایین: هدر زیر نوار وضعیت، منو بالای دکمه‌های گوشی، بدون نوار سفید */
+:root{--nat-top:0px;--nat-bottom:0px;--sat:max(env(safe-area-inset-top,0px),var(--nat-top));--sab:max(env(safe-area-inset-bottom,0px),var(--nat-bottom));--navinset:var(--sab)!important}
+html,body{background:#030b18!important}
+body.m1 .wrap{padding-top:calc(10px + var(--sat))!important}
+body.m1 .tabbar{bottom:0!important;padding-bottom:calc(6px + var(--sab))!important;background:linear-gradient(180deg,#0a1f38,#030b18)!important}
+</style>
+<script>
+/* v87: بعد از رها کردن وسط سوایپ، نرم روی نزدیک‌ترین کارت کامل بنشین */
+(function(){
+ window.homeSlideStep=function(car){const sl=car&&car.querySelector('.home-slide');return sl?sl.offsetWidth:0};
+ var settleTimer=null,settleAnim=null,userHolding=false;
+ function ease(t){return 1-Math.pow(1-t,3)}
+ function settle(car){
+  if(!car||userHolding)return;
+  var step=window.homeSlideStep(car);if(!step)return;
+  var n=car.querySelectorAll('.home-slide').length;
+  var idx=Math.max(0,Math.min(n-1,Math.round(-car.scrollLeft/step)));
+  var target=-idx*step,from=car.scrollLeft,dist=target-from;
+  if(Math.abs(dist)<=1){car.scrollLeft=target;homeCarouselScroll(car);return}
+  if(settleAnim)cancelAnimationFrame(settleAnim);
+  var t0=performance.now(),dur=Math.min(420,180+Math.abs(dist)*0.9);
+  var frame=function(now){
+   var p=Math.min(1,(now-t0)/dur);
+   car.scrollLeft=from+dist*ease(p);
+   if(p<1)settleAnim=requestAnimationFrame(frame);
+   else{settleAnim=null;car.scrollLeft=target;homeCarouselScroll(car)}
+  };
+  settleAnim=requestAnimationFrame(frame);
+ }
+ function queueSettle(car,delay){
+  clearTimeout(settleTimer);
+  settleTimer=setTimeout(function(){settle(car)},delay||90);
+ }
+ document.addEventListener('pointerdown',function(e){
+  if(e.target.closest&&e.target.closest('#homeCarousel')){
+   userHolding=true;
+   if(settleAnim){cancelAnimationFrame(settleAnim);settleAnim=null}
+   clearTimeout(settleTimer);
+  }
+ },true);
+ ['pointerup','pointercancel','touchend','touchcancel'].forEach(function(ev){
+  document.addEventListener(ev,function(e){
+   if(e.target.closest&&e.target.closest('#homeCarousel')){
+    userHolding=false;
+    queueSettle(document.getElementById('homeCarousel'),120);
+   }
+  },true);
+ });
+ document.addEventListener('scroll',function(e){
+  if(e.target&&e.target.id==='homeCarousel'&&!userHolding&&!settleAnim)queueSettle(e.target,140);
+ },true);
+ if('onscrollend' in window)document.addEventListener('scrollend',function(e){
+  if(e.target&&e.target.id==='homeCarousel'&&!userHolding)settle(e.target);
+ },true);
+})();
+</script>
+
+<style id="v88-tx-detail">
+/* v88: جزئیات تراکنش خوانا، بدون بریدگی، رنگ مبلغ واحد */
+body.m1 .n35-row .n35-tx b,body.m1 .n35-row .n35-tx small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;line-height:1.8}
+body.m1 .n35-row .n35-tx small{color:var(--jb-sub)!important;font-size:12px}
+body.m1 .n35-row{align-items:center}
+body.m1 .n35-row .amt .money{white-space:nowrap;color:#fff}
+body.m1 .ts-amt.out{color:#fb7185!important}
+body.m1 .ts-amt.in{color:#2dd4bf!important}
+body.m1 .ts-amt small{color:var(--jb-sub)!important}
+body.m1 .txgroup .tg-total{color:#fff!important}
+body.m1 .txgroup .tg-total small{color:var(--jb-sub)!important}
+body.m1 .reprow .amt{color:#fff!important}
+body.m1 .txsimple{cursor:pointer}
+body.m1 .txd-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+body.m1 .txd-ic{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none;background:rgba(8,47,73,.85);border:1px solid rgba(245,197,66,.35);color:var(--jb-icon)}
+body.m1 .txd-ic .fic{width:22px;height:22px}
+body.m1 .txd-title{flex:1;min-width:0}
+body.m1 .txd-title b{display:block;font-size:17px;color:var(--jb-text);line-height:1.7;overflow-wrap:anywhere}
+body.m1 .txd-title small{color:var(--jb-sub);font-size:12.5px;line-height:1.8;overflow-wrap:anywhere}
+body.m1 .txd-amt{white-space:nowrap;font-size:18px;font-weight:900;direction:ltr;unicode-bidi:isolate}
+body.m1 .txd-amt.out{color:#fb7185}body.m1 .txd-amt.in{color:#2dd4bf}
+body.m1 .txd-amt small{font-size:11px;color:var(--jb-sub);font-weight:800}
+body.m1 .txd-rows{display:grid;gap:0}
+body.m1 .txd-row{display:flex;justify-content:space-between;gap:14px;padding:11px 2px;border-top:1px solid var(--jb-frame-soft);align-items:baseline}
+body.m1 .txd-row .k{color:var(--jb-sub);font-size:13px;font-weight:800;flex:none}
+body.m1 .txd-row .v{color:var(--jb-text);font-size:14px;font-weight:800;text-align:left;overflow-wrap:anywhere;line-height:1.8}
+body.m1 .txd-row .v .money{white-space:nowrap;color:#fff}
+body.m1 .txd-row .v .money small{color:var(--jb-sub);font-size:11px}
+</style>
+<div class="modal" id="txDetailModal"><div class="sheet tall" style="max-height:92vh;overflow:auto">
+  <div class="sheet-handle"></div>
+  <h3>جزئیات تراکنش</h3>
+  <div id="txDetailBody"></div>
+  <div class="btns"><button class="ok" id="txDetailEdit">ویرایش</button>
+  <button class="no" onclick="document.getElementById('txDetailModal').classList.remove('on')">بستن</button></div>
+</div></div>
+<script>
+/* v88: جزئیات کامل تراکنش با زدن روی ردیف */
+function txTypeLabel(t){
+ if(t.bank==='نقدی')return t.income?'واریز نقدی':'برداشت نقدی';
+ var m={satna:'ساتنا',sheba:'شبا',paya:'پایا'};
+ if(t.transferType&&m[t.transferType])return m[t.transferType]+(t.income?' ورودی':' خروجی');
+ if(t.kind==='debt')return 'بدهکاری';
+ if(t.kind==='receivable')return 'طلب';
+ if(t.kind==='note')return 'یادداشت';
+ if(t.kind==='allowance')return 'پول خرجی';
+ return t.income?'واریز':'برداشت';
+}
+function openTxDetail(id){
+ var t=txs.find(function(x){return x.id===id});if(!t)return;
+ var parts=String(t.cat||'بدون دسته').split(' › ');
+ var title=(t.detail&&t.detail.what)||t.note||parts[parts.length-1]||'بدون دسته';
+ var date=(fa(t.day||'')+' '+((typeof JMONTHS!=='undefined'&&JMONTHS[(t.month||1)-1])||'')+' '+fa(t.year||'')).trim();
+ var clock=txClock(t);
+ var bal=(t.smsBalance!=null?t.smsBalance:(t.balanceAfter!=null?t.balanceAfter:null));
+ var note=(t.detail&&t.detail.note)||(t.note&&t.note!==title?t.note:'');
+ var rows=[
+  ['چی خریدم / عنوان',escHtml(title)],
+  ['از کدام کارت / بانک',escHtml(t.bank||'—')],
+  ['نوع تراکنش',escHtml(txTypeLabel(t))],
+  ['دسته',escHtml(t.cat||'بدون دسته')],
+  ['تاریخ',escHtml(date)+(clock?' • ساعت <span dir="ltr">'+escHtml(clock)+'</span>':'')]
+ ];
+ if(bal!=null)rows.push(['موجودی بعد تراکنش','<span class="money"><span dir="ltr">'+fmt(bal)+'</span> <small>تومان</small></span>']);
+ if(note)rows.push(['توضیح / یادداشت',escHtml(note)]);
+ document.getElementById('txDetailBody').innerHTML=
+  '<div class="txd-head"><span class="txd-ic">'+fic(catIconKey(title))+'</span>'+
+  '<span class="txd-title"><b>'+escHtml(title)+'</b><small>'+escHtml(t.cat||'')+' • '+escHtml(t.bank||'')+'</small></span>'+
+  '<span class="txd-amt '+(t.income?'in':'out')+'">'+(t.income?'+':'-')+fmt(t.amount)+' <small>تومان</small></span></div>'+
+  '<div class="txd-rows">'+rows.map(function(r){return '<div class="txd-row"><span class="k">'+r[0]+'</span><span class="v">'+r[1]+'</span></div>'}).join('')+'</div>';
+ document.getElementById('txDetailEdit').onclick=function(){
+  document.getElementById('txDetailModal').classList.remove('on');editCat(id);
+ };
+ document.getElementById('txDetailModal').classList.add('on');
+}
+document.getElementById('txDetailModal').addEventListener('click',function(e){if(e.target.id==='txDetailModal')e.target.classList.remove('on')});
+</script>
+
+<style id="v89-guide-spacing">
+/* v89: فاصله یک قانون واحد برای کادر پیام و کادرهای مشابه */
+body.m1{--sp-card-gap:10px;--sp-card-pad:14px;--sp-btn-gap:8px}
+body.m1 .wrap{padding-bottom:calc(88px + var(--sab,0px))!important}
+body.m1 .card,body.m1 .v69-card,body.m1 #startGuide{margin:0 0 var(--sp-card-gap)!important;padding:var(--sp-card-pad)!important}
+body.m1 .profcards,body.m1 .profv-grid,body.m1 .quick{margin-bottom:var(--sp-card-gap)!important}
+body.m1 #startGuide>b{display:block;line-height:1.6;margin:0!important}
+body.m1 #startGuide>div{margin:8px 0 12px!important;line-height:1.9!important}
+body.m1 #startGuide>button{width:100%!important;height:48px!important;min-height:48px!important;margin:0 0 var(--sp-btn-gap)!important;padding:0 14px!important;line-height:1.5!important}
+body.m1 #startGuide>button:last-child{margin-bottom:0!important}
+body.m1 #startGuide{margin-top:10px!important}
+body.m1 .tab>.card:last-child,body.m1 .tab>.v69-card:last-child{margin-bottom:var(--sp-card-gap)!important}
+</style>
 </body>
 </html>

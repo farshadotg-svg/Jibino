@@ -14,6 +14,10 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.app.*
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import android.graphics.drawable.ColorDrawable
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
@@ -27,9 +31,37 @@ import java.util.Locale
 class MainActivity : FragmentActivity() {
     private lateinit var web: WebView
     private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private var insetTopPx = 0
+    private var insetBottomPx = 0
+    private fun pushInsetsToWeb() {
+        if (!::web.isInitialized) return
+        val d = resources.displayMetrics.density
+        val top = (insetTopPx / d).toInt()
+        val bottom = (insetBottomPx / d).toInt()
+        web.evaluateJavascript(
+            "document.documentElement.style.setProperty('--nat-top','${top}px');" +
+            "document.documentElement.style.setProperty('--nat-bottom','${bottom}px');", null)
+    }
     override fun onCreate(s: Bundle?) {
         super.onCreate(s)
+        // فاصله امن واقعی گوشی: هدر زیر نوار وضعیت و منو بالای دکمه‌های سیستمی، بدون نوار سفید
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.setBackgroundDrawable(ColorDrawable(Color.rgb(3, 11, 24)))
+        @Suppress("DEPRECATION") window.statusBarColor = Color.rgb(3, 11, 24)
+        @Suppress("DEPRECATION") window.navigationBarColor = Color.rgb(3, 11, 24)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
         web = WebView(this)
+        web.setBackgroundColor(Color.rgb(3, 11, 24))
+        ViewCompat.setOnApplyWindowInsetsListener(web) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            insetTopPx = bars.top
+            insetBottomPx = bars.bottom
+            pushInsetsToWeb()
+            insets
+        }
         web.settings.apply {
             javaScriptEnabled = true; domStorageEnabled = true; databaseEnabled = true
             allowFileAccess = true; allowContentAccess = true
@@ -46,6 +78,7 @@ class MainActivity : FragmentActivity() {
         }
         web.webViewClient = object : WebViewClient() {
             override fun onPageFinished(v: WebView?, url: String?) {
+                pushInsetsToWeb()
                 drainQueue(); drainNativeActions()
                 if (intent?.getBooleanExtra("open_pending", false) == true) openPendingInWeb()
                 if (intent?.getBooleanExtra("open_life", false) == true) openLifeInWeb()
