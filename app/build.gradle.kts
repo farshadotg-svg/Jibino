@@ -3,8 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val ksB64 = file("../signing/jibino.jks.b64")
-val ks = file("../signing/jibino.jks")
+val ksB64 = file("../signing/jibino.p12.b64")
+val ks = file("../signing/jibino.p12")
 if (!ks.exists() && ksB64.exists()) {
     ks.writeBytes(java.util.Base64.getDecoder().decode(ksB64.readText().trim()))
 }
@@ -23,7 +23,7 @@ android {
 
     signingConfigs {
         create("stable") {
-            storeFile = file("../signing/jibino.jks")
+            storeFile = file("../signing/jibino.p12")
             storePassword = "jibino-farshad-2027"
             keyAlias = "jibino"
             keyPassword = "jibino-farshad-2027"
