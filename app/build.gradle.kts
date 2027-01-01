@@ -22,7 +22,7 @@ android {
     }
 
     signingConfigs {
-        create("stable") {
+        getByName("debug") {
             storeFile = file("../signing/jibino.p12")
             storePassword = "jibino-farshad-2027"
             keyAlias = "jibino"
@@ -33,10 +33,6 @@ android {
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("stable")
-        }
-        getByName("debug") {
-            signingConfig = signingConfigs.getByName("stable")
         }
     }
 
