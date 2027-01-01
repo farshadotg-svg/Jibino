@@ -1,6 +1,7 @@
 plugins{id("com.android.application");id("org.jetbrains.kotlin.android")}
 android{namespace="ir.farshad.jibino";compileSdk=35
 defaultConfig{applicationId="ir.farshad.jibino";minSdk=26;targetSdk=35;versionCode=7;versionName="2.5.1"}
+val ksB64=file("../signing/jibino.p12.b64");val ks=file("../signing/jibino.p12");if(!ks.exists()&&ksB64.exists()){ks.writeBytes(java.util.Base64.getDecoder().decode(ksB64.readText().trim()))}
 signingConfigs{create("stable"){storeFile=file("../signing/jibino.p12");storePassword="jibino-farshad-2027";keyAlias="jibino";keyPassword="jibino-farshad-2027";storeType="PKCS12"}}
 buildTypes{release{isMinifyEnabled=false;signingConfig=signingConfigs.getByName("stable")}debug{signingConfig=signingConfigs.getByName("stable")}}
 compileOptions{sourceCompatibility=JavaVersion.VERSION_17;targetCompatibility=JavaVersion.VERSION_17}}
